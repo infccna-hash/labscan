@@ -1,7 +1,7 @@
 {
   "name": "labscan",
   "productName": "LabScan",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Microscopy imaging for the lab: live camera, measurements, white cell differential, cell counting and reports.",
   "author": {
     "name": "Yassine Bensmain",
@@ -24,7 +24,7 @@
   "build": {
     "appId": "dz.labscan.app",
     "productName": "LabScan",
-    "copyright": "© 2026 Yassine Bensmain",
+    "copyright": "\u00a9 2026 Yassine Bensmain",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -37,7 +37,14 @@
     "asar": true,
     "artifactName": "LabScan-${version}-${os}-${arch}.${ext}",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png"
     },
     "nsis": {
@@ -48,11 +55,17 @@
       "createStartMenuShortcut": true,
       "shortcutName": "LabScan",
       "multiLanguageInstaller": true,
-      "installerLanguages": ["fr_FR", "en_US"],
+      "installerLanguages": [
+        "fr_FR",
+        "en_US"
+      ],
       "language": "1036"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
+      "target": [
+        "AppImage",
+        "deb"
+      ],
       "category": "Science",
       "icon": "build/icon.png",
       "maintainer": "Yassine Bensmain <inf.ccna@gmail.com>",
@@ -60,8 +73,26 @@
       "executableName": "labscan"
     },
     "deb": {
-      "depends": ["libgtk-3-0", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1", "libsecret-1-0"]
+      "depends": [
+        "libgtk-3-0",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ],
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh"
     },
-    "publish": [{ "provider": "github", "owner": "infccna-hash", "repo": "labscan", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "infccna-hash",
+        "repo": "labscan",
+        "releaseType": "release"
+      }
+    ]
   }
 }

@@ -43,6 +43,18 @@ The daily manual differential, done on screen instead of a mechanical tally coun
 
 Counter mode claims the digit keys and Space/Enter/F9/Page Down, so a foot pedal snaps fields instead of creating stray images. "Keys only" mode keeps a plain tally without positions.
 
+### Automatic white cell detection
+
+Each snapped field is scanned for violet nuclei (per-field threshold, sizes from the calibration, lobes of one cell merged) and every candidate gets a dashed ring. Press 1–5 or 0 to label the highlighted ring and jump to the next; Tab skips a false ring; clicking anywhere still adds a cell the detector missed. A ring is only a candidate: nothing is counted until the technician's key says so. Detection is tuned to over-detect rather than miss. Its candidates (labelled, skipped) are stored with each field.
+
+### Classifier slot (optional, offline)
+
+**Install model…** loads a `wbc.onnx` with its `wbc.json` (classes, input, crop rule, temperature, per-class floors, model id, sha256). A file that doesn't match its sha256 is refused. The model runs on the lab PC with the bundled ONNX Runtime and shows «suggestion · à valider» on each ring; below a class's floor it suggests **0 — Indéterminée**. Points keep the technician's `cls` and store the model's guess separately as `pred:{cls, conf, model}`, so accept/override is measurable per class. `training/stub/` holds a meaningless stub model for testing the slot only.
+
+### Training the classifier
+
+`training/wbc_classifier.ipynb` (Google Colab, free GPU): you supply the PBC and Raabin-WBC zips after reading their terms; it splits Raabin by film, weights classes for the ~30:1 imbalance, crops with the app's own detector and framing rule, reports the **cross-dataset per-class table** (PBC → Raabin, Raabin → PBC) as the headline, calibrates with temperature scaling (ECE + reliability curve), sets per-class floors, and exports `wbc.onnx` + a stamped `wbc.json`. Section 9 fine-tunes on a LabScan export (lab consent required). No accuracy is claimed until it has been run.
+
 ### Training log (stays on the lab's PC)
 
 Every snapped field is stored in the browser's local database with its **full-resolution image** and each labelled cell — `{fieldId, imageFullRes, cal, objective, stain, cameraLabel, operator, timestamp, points:[{x,y,cls,conf}]}` — plus a log of every add, relabel and removal. Unfinished counts survive a reload and can be resumed.

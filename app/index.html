@@ -292,12 +292,23 @@ td.x button:hover{color:var(--bad);background:#fdecec}
      <div class="big" id="dfN" style="margin-top:8px"></div>
      <div class="dprog" id="dfProg"><div id="dfBar"></div></div>
      <div class="dchips" id="dfChips"></div>
+     <label class="tog"><input type="checkbox" id="dfAuto" checked> Find white cells automatically</label>
+     <div class="row" style="margin-top:6px"><button class="btn sm" id="dfDet">Find white cells on this field</button></div>
      <div class="seg" id="dfMode" style="margin-top:10px"><button data-v="click" class="on">Click to place</button><button data-v="keys">Keys only</button></div>
      <p class="note" id="dfHint"></p>
      <div class="row" style="margin-top:8px"><button class="btn" id="dfNext">Next field</button><button class="btn" id="dfUndo">Undo</button></div>
      <div class="row" style="margin-top:6px"><button class="btn pri" id="dfFin">Finish and report</button></div>
      <div class="row" style="margin-top:6px"><button class="btn danger" id="dfCan">Cancel this count</button></div>
     </div>
+   </section>
+   <section id="mdlBox" hidden>
+    <h2>Classifier <small id="mdlTag"></small></h2>
+    <p class="note" id="mdlSt" style="margin-top:0"></p>
+    <p class="note" id="mdlWarn" hidden style="color:var(--bad);font-weight:700"></p>
+    <label class="tog"><input type="checkbox" id="mdlShow" checked> Show the model’s suggestion on each detected cell</label>
+    <p class="note" id="mdlAgree"></p>
+    <input type="file" id="mdlFile" accept=".onnx,.json" multiple hidden>
+    <div class="row" style="margin-top:8px"><button class="btn" id="mdlIn">Install model…</button><button class="btn danger" id="mdlRm" hidden>Remove model</button></div>
    </section>
    <section id="dfLogBox" hidden>
     <h2>Training log <small id="dfLogN"></small></h2>
@@ -415,7 +426,7 @@ const toImg=(sx,sy)=>[(sx-view.x)/view.s,(sy-view.y)/view.s];
 const toScr=p=>[p[0]*view.s+view.x,p[1]*view.s+view.y];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function toast(m){const n=document.querySelectorAll('.toast').length,t=document.createElement('div');t.className='toast';t.textContent=m;t.style.bottom=`calc(${20+n*52}px + env(safe-area-inset-bottom,0px))`;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
 function segD(p,a,b){const l2=(b[0]-a[0])**2+(b[1]-a[1])**2||1,t=clamp(((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l2,0,1);return dist(p,[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])])}
 function lineD(p,a,b){const l=dist(a,b)||1;return Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/l}
 function foot(p,a,b){const l2=(b[0]-a[0])**2+(b[1]-a[1])**2||1,t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l2;return[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]}
@@ -600,6 +611,7 @@ function draw(){
  const im=I();if(!im){$('#hudCal').textContent='No image';return}
  base(ctx,im,view.x,view.y,view.s,true);
  overlay(ctx,im,toScr,view.s,1,W,H,true);
+ if(mode==='diff'&&im.cands)drawCands(ctx,im);
  if($('#grat').checked)graticule(ctx,W,H,im);
  $('#hudCal').innerHTML=im.cal>0?'<b>'+esc(OBJ[im.calIdx][0].replace(' objective','').replace(' (calibrated)',''))+'</b> · '+esc(im.cal.toFixed(4))+' µm/px':'Uncalibrated';
  const ip=['polyline','polygon'].includes(draft&&draft.t);$('#tipDone').hidden=!ip;
@@ -769,7 +781,7 @@ function renderRes(){
  $('#res').innerHTML=o.rows.map(r=>`<div class="${r[2]?'hero':''}"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
  $('#formula').innerHTML=o.f?`<div class="formula">${o.f}</div>`:'';
 }
-function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);const dm=m==='diff';$('#diffBox').hidden=!dm;$('#dfLogBox').hidden=!dm;$('#resBox').hidden=dm;$('#clsBox').hidden=dm;$('#detBox').hidden=dm;if(dm){renderDiff();logStats();if(ds.cur)setTool('wbc')}else if(tool==='wbc')setTool('pan');$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';if(!dm)$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
+function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);const dm=m==='diff';$('#diffBox').hidden=!dm;$('#dfLogBox').hidden=!dm;$('#mdlBox').hidden=!dm;$('#resBox').hidden=dm;$('#clsBox').hidden=dm;$('#detBox').hidden=dm;if(dm){renderDiff();logStats();if(ds.cur)setTool('wbc')}else if(tool==='wbc')setTool('pan');$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';if(!dm)$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
  if(m==='tf'){const im=I();if(im&&im.pair)$('#tfImg').value=im.pair}
  if(m==='chamber'||m==='tf')cls=0;
  renderCounts();renderRes();draw()}
@@ -990,7 +1002,8 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea'))return;
  const k=e.key.toLowerCase();
  if(mode==='diff'&&ds.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
-  if(/^[0-5]$/.test(e.key)){e.preventDefault();const c=e.key==='0'?5:+e.key-1;if(ds.keysOnly)blindAdd(c);else{ds.cls=c;if(tool!=='wbc')setTool('wbc');renderDiff()}return}
+  if(/^[0-5]$/.test(e.key)){e.preventDefault();const c=e.key==='0'?5:+e.key-1;if(ds.keysOnly)blindAdd(c);else{ds.cls=c;if(tool!=='wbc')setTool('wbc');if(!labelFocused(c))renderDiff()}return}
+  if(e.key==='Tab'&&focusedCand()){e.preventDefault();skipFocused(e.shiftKey);return}
   if(e.key===' '||k==='enter'||k==='f9'||k==='pagedown'){e.preventDefault();nextField();return}
  }
  if(live.on&&(e.key===' '||k==='enter'||k==='f9'||k==='pagedown')){e.preventDefault();if(live.hold)goLive();else camSnap();return}
@@ -1072,7 +1085,7 @@ const ds={cur:null,cls:0,keysOnly:false,resume:null,last:null,tgt:100};
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(_){return''}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 /* local store (IndexedDB): stays on this PC */
 let idbP=null;
-function idb(){return idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('labscan',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('sessions'))d.createObjectStore('sessions',{keyPath:'id'});if(!d.objectStoreNames.contains('fields'))d.createObjectStore('fields',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('labscan',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('models'))d.createObjectStore('models',{keyPath:'key'});if(!d.objectStoreNames.contains('sessions'))d.createObjectStore('sessions',{keyPath:'id'});if(!d.objectStoreNames.contains('fields'))d.createObjectStore('fields',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function dbDo(store,mode,fn){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),q=fn(tx.objectStore(store));let out;if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})}
 const dbPut=(st,v)=>dbDo(st,'readwrite',o=>o.put(v)).catch(e=>{console.warn(e);toast('Could not save to this PC: '+(e&&e.name||'storage error'))});
 const dbAll=st=>dbDo(st,'readonly',o=>o.getAll()).catch(()=>[]);
@@ -1083,10 +1096,11 @@ function ensureField(im){
  if(im.field||!ds.cur)return;const s=ds.cur;
  im.field='F-'+stamp(new Date())+'-'+(uid++);im.diff=s.id;im.fts=new Date().toISOString();im.fmeta={stain:s.stain,operator:s.operator};if(!im.camLabel)im.camLabel='file: '+im.name;
  s.fields.push(im.field);s.log.push({t:Date.now(),act:'field',fieldId:im.field});schedSess();
+ if($('#dfAuto').checked&&!im.cands)setTimeout(()=>{if(im.cands)return;detectWBC(im);if(I()===im){draw();renderDiff()}},0);
  const pr=new Promise(res=>im.src.toBlob(b=>{im.fblob=b;res(b)},'image/png'));pend.add(pr);pr.then(()=>{pend.delete(pr);saveField(im)});im.fblobP=pr;
  saveField(im);
 }
-function fieldRec(im){return{id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,points:im.items.filter(x=>x.t==='wbc').map(it=>({x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null}))}}
+function fieldRec(im){return{candidates:(im.cands||[]).map(c=>({x:+c.x.toFixed(1),y:+c.y.toFixed(1),r:+c.r.toFixed(1),state:candState(im,c)})),detector:im.cands?DET_ID:null,id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,points:im.items.filter(x=>x.t==='wbc').map(it=>({x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null,pred:it.pred||null}))}}
 async function saveField(im){if(!im.field)return;await dbPut('fields',fieldRec(im));logStats()}
 const fT=new Map();function schedField(im){clearTimeout(fT.get(im.id));fT.set(im.id,setTimeout(()=>saveField(im),250))}
 let sT=0;function schedSess(){clearTimeout(sT);sT=setTimeout(()=>{if(ds.cur)dbPut('sessions',JSON.parse(JSON.stringify(ds.cur)))},250)}
@@ -1095,11 +1109,12 @@ const classified=c=>c[0]+c[1]+c[2]+c[3]+c[4];
 function wbcClick(p){
  const im=I();if(!ds.cur){toast('Start a differential in the Analyze tab first');return}
  if(p[0]<0||p[1]<0||p[0]>im.w||p[1]>im.h)return;
+ let src='click';const oc=(im.cands||[]).find(c=>candState(im,c)==='open'&&dist(p,[c.x,c.y])<=c.r);if(oc){p=[oc.x,oc.y];src='detect'}
  const tol=14/view.s;let hit=null,bd=tol;for(const it of im.items)if(it.t==='wbc'){const d=dist(p,it.p[0]);if(d<bd){bd=d;hit=it}}
  ensureField(im);const s=ds.cur,L={t:Date.now(),fieldId:im.field};
- if(hit){snap();if(hit.k===ds.cls){im.items=im.items.filter(x=>x!==hit);s.log.push({...L,act:'remove',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[hit.k].id})}else{s.log.push({...L,act:'relabel',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[ds.cls].id,prev:DIFF[hit.k].id});hit.k=ds.cls}}
+ if(hit){snap();if(hit.k===ds.cls){im.items=im.items.filter(x=>x!==hit);s.log.push({...L,act:'remove',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[hit.k].id})}else{s.log.push({...L,act:'relabel',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[ds.cls].id,prev:DIFF[hit.k].id,...(hit.pred?{pred:{cls:hit.pred.cls,conf:hit.pred.conf,model:hit.pred.model},accepted:hit.pred.cls===DIFF[ds.cls].id}:{})});hit.k=ds.cls}}
  else{const c=tally(s);if(ds.cls<5&&classified(c)>=s.target){toast(`Target of ${s.target} cells reached. Finish, or relabel existing marks.`);return}
-  snap();im.items.push({id:uid++,t:'wbc',p:[[p[0],p[1]]],k:ds.cls});s.log.push({...L,act:'add',x:+p[0].toFixed(1),y:+p[1].toFixed(1),cls:DIFF[ds.cls].id});
+  snap();const it_={id:uid++,t:'wbc',p:[[p[0],p[1]]],k:ds.cls};if(oc&&oc.mid)it_.pred={cls:oc.sug,conf:oc.sugConf,model:oc.mid,probs:oc.probs};im.items.push(it_);s.log.push({...L,act:'add',src,...(it_.pred?{pred:{cls:it_.pred.cls,conf:it_.pred.conf,model:it_.pred.model},accepted:it_.pred.cls===DIFF[ds.cls].id}:{}),x:+p[0].toFixed(1),y:+p[1].toFixed(1),cls:DIFF[ds.cls].id});if(src==='detect')focusNext(im)
   if(ds.cls<5&&classified(c)+1===s.target)toast(`Target reached: ${s.target} cells. Review, then finish.`)}
  schedSess();changed();
 }
@@ -1115,7 +1130,7 @@ function startDiff(){
  const cs=$('#dfCase').value.trim(),op=$('#dfOp').value.trim();
  if(!cs){toast('Enter the case code');$('#dfCase').focus();return}if(!op){toast('Enter the operator who validates the result');$('#dfOp').focus();return}
  lsSet('ls-op',op);lsSet('ls-stain',$('#dfStain').value);
- const now=new Date();ds.cur={id:'S-'+stamp(now),case:cs,operator:op,stain:$('#dfStain').value,target:ds.tgt,wbc:parseFloat($('#dfWbc').value)||null,status:'open',started:now.toISOString(),finished:null,fields:[],blind:[],log:[{t:Date.now(),act:'start'}]};
+ const now=new Date();ds.cur={id:'S-'+stamp(now),case:cs,operator:op,stain:$('#dfStain').value,target:ds.tgt,wbc:parseFloat($('#dfWbc').value)||null,status:'open',model:mdl.json?mdl.json.id:null,started:now.toISOString(),finished:null,fields:[],blind:[],log:[{t:Date.now(),act:'start'}]};
  ds.cls=0;ds.resume=null;ds.last=null;$('#dfCase').value='';$('#dfWbc').value='';
  const im=I();if(im&&!live.on&&!im.sample)ensureField(im);
  schedSess();setTool('wbc');renderDiff();
@@ -1138,7 +1153,9 @@ function renderDiff(){
  $('#dfN').textContent=`${n} / ${s.target}`;$('#dfBar').style.width=Math.min(100,n/s.target*100)+'%';$('#dfProg').classList.toggle('full',n>=s.target);
  $('#dfChips').innerHTML=DIFF.map((d,k)=>{const pc=k<5&&n?(c[k]/n*100).toFixed(1)+'%':'';const ab=k<5&&n&&s.wbc?(c[k]/n*s.wbc).toFixed(2)+' ×10³/µL':'';return`<button data-k="${k}" class="${k===ds.cls&&!ds.keysOnly?'on':''}"><kbd>${k===5?0:k+1}</kbd><span class="dot" style="background:${d.c}"></span><span class="nm">${esc(d.n)}</span><span class="ct"><b>${c[k]}</b>${pc?'<small>'+pc+'</small>':''}${ab?'<small>'+ab+'</small>':''}</span></button>`}).join('');
  for(const b of $$('#dfMode button'))b.classList.toggle('on',(b.dataset.v==='keys')===ds.keysOnly);
- $('#dfHint').textContent=ds.keysOnly?'Keys only: each key press adds one cell to the tally, without a position. Positions make far better training data.':live.on?(live.hold?'Press 1–5 or 0, click each white cell, then Space for the next field.':'Centre a field, then press Space or the foot pedal to snap it.'):'Click each white cell on the image. Open the live camera to snap fields with Space.';
+ {const im=I(),open=im&&im.cands?im.cands.filter(c=>candState(im,c)==='open').length:0;if(!ds.keysOnly&&open){$('#dfHint').textContent=`${open} detected cell${open===1?'':'s'} left: press 1–5 or 0 to label the highlighted one, Tab to skip it, or click any cell.`}else
+ $('#dfHint').textContent=ds.keysOnly?'Keys only: each key press adds one cell to the tally, without a position. Positions make far better training data.':live.on?(live.hold?'Press 1–5 or 0, click each white cell, then Space for the next field.':'Centre a field, then press Space or the foot pedal to snap it.'):'Click each white cell on the image. Open the live camera to snap fields with Space.';}
+ renderAgree();
  $('#dfNext').textContent=live.on&&live.hold?'Next field (Space)':'Snap field (Space)';$('#dfNext').disabled=!live.on;
 }
 $('#dfTgt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ds.tgt=+b.dataset.v;for(const x of $('#dfTgt').children)x.classList.toggle('on',x===b)});
@@ -1155,7 +1172,7 @@ $('#dfDoneB').addEventListener('click',()=>ds.last&&openDiffReport(ds.last));
 $('#dfOp').value=lsGet('ls-op');if(lsGet('ls-stain'))$('#dfStain').value=lsGet('ls-stain');$('#dfLab').value=lsGet('ls-lab');
 async function resumeDiff(){const s=ds.resume;if(!s)return;const fs=(await dbAll('fields')).filter(f=>f.sessionId===s.id).sort((a,b)=>a.timestamp<b.timestamp?-1:1);let last=null;
  for(const f of fs){if(!f.blob)continue;try{const bm=await createImageBitmap(f.blob),c=mk(f.w,f.h);c.getContext('2d').drawImage(bm,0,0);const ci=OBJ.findIndex(o=>o[0].replace(' objective','').replace(' (pixels)','')===f.objective);const im=addImage(c,f.imageName,{calIdx:ci>=0?ci:OBJ.length-1,cal:f.cal||0});
-  Object.assign(im,{field:f.id,diff:s.id,fblob:f.blob,fts:f.timestamp,camLabel:f.cameraLabel,fmeta:{stain:f.stain,operator:f.operator}});im.items=f.points.map(q=>({id:uid++,t:'wbc',p:[[q.x,q.y]],k:Math.max(0,DIFF.findIndex(d=>d.id===q.cls))}));last=im}catch(_){}}
+  Object.assign(im,{field:f.id,diff:s.id,fblob:f.blob,fts:f.timestamp,camLabel:f.cameraLabel,fmeta:{stain:f.stain,operator:f.operator}});im.items=f.points.map(q=>({id:uid++,t:'wbc',p:[[q.x,q.y]],k:Math.max(0,DIFF.findIndex(d=>d.id===q.cls)),...(q.pred?{pred:q.pred}:{})}));if(f.candidates)im.cands=f.candidates.map((c,i)=>({id:i+1,x:c.x,y:c.y,r:c.r,skip:c.state==='skip'}));last=im}catch(_){}}
  ds.cur=s;ds.resume=null;s.log.push({t:Date.now(),act:'resume'});schedSess();if(last)select(imgs.indexOf(last));setTool('wbc');renderDiff();renderGal();toast(`Resumed ${s.case}: ${classified(tally(s))} cells counted`)}
 /* report */
 function diffReportHTML(r){
@@ -1199,6 +1216,131 @@ $('#dfExp').addEventListener('click',async()=>{
 $('#dfClr').addEventListener('click',e=>confirmClick(e.currentTarget,'Delete log',async()=>{if(ds.cur){toast('Finish or cancel the current count first');return}await dbClear('fields');await dbClear('sessions');for(const im of imgs){delete im.field;delete im.diff}ds.last=null;ds.resume=null;logStats();renderDiff();toast('Training log deleted from this PC')}));
 (async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open').sort((a,b)=>a.started<b.started?1:-1);if(open.length){ds.resume=open[0];renderDiff()}logStats()})();
 
+
+/* ---------- automatic white cell detection (image processing, no model) ---------- */
+// Giemsa / May-Grünwald nuclei are the only dark violet objects on a field of pink red cells.
+// Score = violet excess + darkness; two-stage Otsu finds the nucleus tail; lobes of one cell are merged.
+const DET_ID='violet-nucleus-v1';
+function detectWBC(im){
+ const M=Math.min(1,900/Math.max(im.w,im.h)),w=Math.max(8,Math.round(im.w*M)),h=Math.max(8,Math.round(im.h*M)),c=mk(w,h),g=c.getContext('2d');
+ g.drawImage(im.src,0,0,w,h);const d=g.getImageData(0,0,w,h).data,n=w*h,sc=new Uint8Array(n),hist=new Uint32Array(256);
+ for(let i=0;i<n;i++){const R=d[i*4],G=d[i*4+1],B=d[i*4+2],L=R*.299+G*.587+B*.114,v=clamp((R+B)/2-G+(255-L)*.5,0,255)|0;sc[i]=v;hist[v]++}
+ const t1=otsu(hist,n);const h2=new Uint32Array(256);let n2=0;for(let v=t1+1;v<256;v++){h2[v]=hist[v];n2+=hist[v]}
+ const T=Math.max((n2?otsu(h2,n2):t1+40)-12,t1+18); // biased low: an extra ring costs one ignored key, a missed cell corrupts n
+ const um=im.cal>0?im.cal/M:100/w; // µm per detection pixel (uncalibrated: assume a ~100 µm wide 100x field)
+ const minA=Math.max(4,2/(um*um)),mergeR=6.5/um,lab=new Int32Array(n),st=new Int32Array(n),comps=[];let id=0;
+ for(let i=0;i<n;i++){if(sc[i]<=T||lab[i])continue;id++;let sp=0,a=0,sx=0,sy=0,ss=0,x0=w,x1=0,y0=h,y1=0;st[sp++]=i;lab[i]=id;
+  while(sp){const j=st[--sp],x=j%w,y=(j/w)|0;a++;sx+=x;sy+=y;ss+=sc[j];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   for(const k of [j-1,j+1,j-w,j+w]){if(k<0||k>=n||lab[k]||sc[k]<=T)continue;if((k===j-1&&x===0)||(k===j+1&&x===w-1))continue;lab[k]=id;st[sp++]=k}}
+  if(a>=minA&&ss/a>T+4)comps.push({a,x:sx/a,y:sy/a,x0,x1,y0,y1})}
+ // union lobes that belong to one cell
+ const par=comps.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+ for(let i=0;i<comps.length;i++)for(let j=i+1;j<comps.length;j++){const A=comps[i],B=comps[j],gx=Math.max(0,Math.max(A.x0,B.x0)-Math.min(A.x1,B.x1)),gy=Math.max(0,Math.max(A.y0,B.y0)-Math.min(A.y1,B.y1));if(Math.hypot(gx,gy)<mergeR*.45&&Math.hypot(A.x-B.x,A.y-B.y)<mergeR*1.6)par[f(i)]=f(j)}
+ const groups={};comps.forEach((cm,i)=>{const r=f(i);(groups[r]=groups[r]||[]).push(cm)});
+ const out=[];
+ for(const gp of Object.values(groups)){const a=gp.reduce((s,q)=>s+q.a,0);if(a*um*um<7)continue;
+  const x=gp.reduce((s,q)=>s+q.x*q.a,0)/a,y=gp.reduce((s,q)=>s+q.y*q.a,0)/a,x0=Math.min(...gp.map(q=>q.x0)),x1=Math.max(...gp.map(q=>q.x1)),y0=Math.min(...gp.map(q=>q.y0)),y1=Math.max(...gp.map(q=>q.y1));
+  const rr=clamp(Math.max(x1-x0,y1-y0)/2*1.75,5/um,11/um);
+  out.push({x:x/M,y:y/M,r:rr/M,na:a/(M*M)})}
+ out.sort((A,B)=>Math.abs(A.y-B.y)>Math.max(A.r,B.r)?A.y-B.y:A.x-B.x);
+ im.cands=out.map((o,i)=>({id:i+1,x:o.x,y:o.y,r:o.r,skip:false}));im.detT=T;
+ const fc=im.cands.find(c=>candState(im,c)==='open');ds.focus=fc?fc.id:null;
+ if(mdl.sess)suggest(im);
+ if(ds.cur&&im.field){ds.cur.log.push({t:Date.now(),act:'detect',fieldId:im.field,detector:DET_ID,n:im.cands.length});schedSess();schedField(im)}
+ return im.cands;
+}
+function candState(im,c){if(c.skip)return'skip';for(const it of im.items)if(it.t==='wbc'&&dist(it.p[0],[c.x,c.y])<c.r*.6)return'done';return'open'}
+function focusedCand(){const im=I();if(!im||!im.cands||ds.focus==null)return null;const c=im.cands.find(q=>q.id===ds.focus);return c&&candState(im,c)==='open'?c:null}
+function focusNext(im,back){const L=(im.cands||[]).filter(c=>candState(im,c)==='open');if(!L.length){ds.focus=null;return}const i=L.findIndex(c=>c.id===ds.focus);ds.focus=back?(L[(i-1+L.length)%L.length]||L[0]).id:(L.find(c=>c.id>(ds.focus||0))||L[0]).id}
+function labelFocused(k){const c=focusedCand();if(!c)return false;const im=I(),S=toScr([c.x,c.y]);const sv=ds.cls;ds.cls=k;wbcClick(toImg(S[0],S[1]));ds.cls=sv;ds.cls=k;return true}
+function skipFocused(back){const im=I(),c=focusedCand();if(!c)return;if(!back){c.skip=true;if(ds.cur){ds.cur.log.push({t:Date.now(),act:'skip',fieldId:im.field,x:+c.x.toFixed(1),y:+c.y.toFixed(1)});schedSess()}schedField(im)}focusNext(im,back);draw();renderDiff()}
+function drawCands(g,im){
+ g.save();g.lineWidth=2;
+ for(const c of im.cands){const st=candState(im,c);if(st==='done')continue;const P=toScr([c.x,c.y]),R=c.r*view.s,foc=c.id===ds.focus&&st==='open';
+  g.setLineDash(st==='skip'?[3,6]:[8,6]);g.strokeStyle=st==='skip'?'rgba(255,255,255,.35)':foc?'#ffe600':'rgba(255,255,255,.9)';g.lineWidth=foc?3.5:2;
+  g.beginPath();g.arc(P[0],P[1],R,0,7);g.stroke();
+  const showS=$('#mdlShow').checked;if(foc){g.setLineDash([]);const t=showS&&c.sugLabel?c.sugLabel:'1–5';g.font='700 13px "Hanken Grotesk",system-ui';const tw=g.measureText(t).width;g.fillStyle='rgba(14,16,19,.85)';g.fillRect(P[0]-tw/2-7,P[1]-R-30,tw+14,22);g.fillStyle='#ffe600';g.fillText(t,P[0]-tw/2,P[1]-R-14)}
+  else if(st==='open'&&showS&&c.sugLabel){g.setLineDash([]);g.font='600 12px "Hanken Grotesk",system-ui';const tw=g.measureText(c.sugLabel).width;g.fillStyle='rgba(14,16,19,.75)';g.fillRect(P[0]-tw/2-6,P[1]-R-26,tw+12,20);g.fillStyle='#fff';g.fillText(c.sugLabel,P[0]-tw/2,P[1]-R-12)}}
+ g.restore();
+}
+$('#dfDet').addEventListener('click',()=>{const im=I();if(!im)return;if(ds.cur)ensureField(im);detectWBC(im);draw();renderDiff();toast(`${im.cands.length} white cells found`)});
+function sSmear(){
+ const W=1600,H=1200,c=mk(W,H),g=c.getContext('2d'),R=rng(91);
+ g.fillStyle='#f2e8ea';g.fillRect(0,0,W,H);
+ const wbc=[{t:'neutrophil',x:330,y:300},{t:'lymphocyte',x:1180,y:280},{t:'monocyte',x:760,y:640},{t:'eosinophil',x:300,y:900},{t:'basophil',x:1240,y:900}];
+ const rbcs=[];for(let k=0;k<4000&&rbcs.length<70;k++){const x=R()*W,y=R()*H,r=52+R()*10;if(wbc.some(o=>Math.hypot(o.x-x,o.y-y)<150))continue;if(rbcs.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r-12))rbcs.push({x,y,r})}
+ for(const o of rbcs){const gr=g.createRadialGradient(o.x,o.y,o.r*.15,o.x,o.y,o.r);gr.addColorStop(0,'#f3d3d6');gr.addColorStop(.45,'#eab0b6');gr.addColorStop(.9,'#df959d');gr.addColorStop(1,'#cf8590');g.fillStyle=gr;g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill()}
+ const dots=(x,y,r,col,n,s)=>{g.fillStyle=col;for(let i=0;i<n;i++){const a=R()*7,d=Math.sqrt(R())*r;g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,s*(.6+R()*.6),0,7);g.fill()}};
+ const blob=(x,y,rx,ry,col,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);const gr=g.createRadialGradient(-rx*.2,-ry*.2,1,0,0,Math.max(rx,ry));gr.addColorStop(0,col[0]);gr.addColorStop(1,col[1]);g.fillStyle=gr;g.beginPath();g.ellipse(0,0,rx,ry,0,0,7);g.fill();g.restore()};
+ for(const o of wbc){const{x,y}=o;
+  if(o.t==='neutrophil'){blob(x,y,92,88,['#f0dbe5','#e4c6d4']);dots(x,y,85,'rgba(190,120,160,.35)',220,2.2);[[-38,-18],[-8,-34],[24,-14],[30,22]].forEach(([a,b],i)=>blob(x+a,y+b,24,20,['#6a4596','#3f2370'],i));g.strokeStyle='#4a2a7a';g.lineWidth=9;g.beginPath();g.moveTo(x-38,y-18);g.quadraticCurveTo(x-20,y-38,x-8,y-34);g.quadraticCurveTo(x+14,y-30,x+24,y-14);g.quadraticCurveTo(x+34,y+2,x+30,y+22);g.stroke()}
+  if(o.t==='lymphocyte'){blob(x,y,58,56,['#b9cbee','#93abe0']);blob(x+4,y+2,47,45,['#5a3a8e','#311a5e'])}
+  if(o.t==='monocyte'){blob(x,y,108,98,['#cfcbe0','#b3aecb'],.3);for(let i=0;i<7;i++){g.fillStyle='rgba(245,245,250,.8)';g.beginPath();g.arc(x+(R()-.5)*150,y+(R()-.5)*130,4+R()*6,0,7);g.fill()}blob(x-8,y-6,58,42,['#866bb3','#5d438d'],.5);g.fillStyle='#c4bfd8';g.beginPath();g.ellipse(x+34,y+18,22,16,.4,0,7);g.fill()}
+  if(o.t==='eosinophil'){blob(x,y,90,86,['#f4cdb4','#eab092']);dots(x,y,84,'#e2763a',520,3.3);blob(x-28,y-6,28,24,['#6c4796','#432475']);blob(x+30,y+4,28,24,['#6c4796','#432475'])}
+  if(o.t==='basophil'){blob(x,y,76,74,['#c8b6d8','#a993c4']);blob(x,y,40,34,['#5b3c8a','#3c2168']);dots(x,y,68,'#3a1b5c',360,3.6)}
+ }
+ noise(g,W,H,10,R);return c;
+}
+
+
+/* ---------- classifier slot: ONNX Runtime Web, runs on this PC, offline ---------- */
+const mdl={json:null,sess:null,inName:null,outName:null,err:''};
+let ortP=null;
+function loadOrt(){return ortP||(ortP=new Promise((res,rej)=>{if(window.ort)return res(window.ort);const sc=document.createElement('script');sc.src='vendor/ort/ort.wasm.min.js';
+ sc.onload=()=>{try{ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('vendor/ort/',location.href).href}catch(_){}res(window.ort)};
+ sc.onerror=()=>{ortP=null;rej(new Error('The model runtime is not included in this copy of LabScan'))};document.head.appendChild(sc)}))}
+async function sha256hex(buf){const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+async function openModel(json,bytes){
+ if(!json||!Array.isArray(json.classes)||!json.input||!json.sha256||!json.id)throw new Error('wbc.json is missing id, sha256, classes or input');
+ const sha=await sha256hex(bytes);if(sha!==String(json.sha256).toLowerCase())throw new Error('wbc.onnx does not match the sha256 written in wbc.json');
+ const bad=json.classes.filter(c=>!DIFF.some(d=>d.id===c));if(bad.length)throw new Error('Unknown classes in wbc.json: '+bad.join(', '));
+ const o=await loadOrt(),sess=await o.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm']});
+ const inName=json.input.name||sess.inputNames[0],outName=(json.output&&json.output.name)||sess.outputNames[0],S=json.input.size||224;
+ const t=await sess.run({[inName]:new o.Tensor('float32',new Float32Array(3*S*S),[1,3,S,S])});
+ if(!t[outName]||t[outName].data.length!==json.classes.length)throw new Error('The model output does not have one value per class');
+ Object.assign(mdl,{json,sess,inName,outName,err:''});
+}
+function meanColor(im){if(im._mc)return im._mc;const c=mk(16,16),g=c.getContext('2d');g.drawImage(im.src,0,0,16,16);const d=g.getImageData(0,0,16,16).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}return im._mc=`rgb(${r/256|0},${gg/256|0},${b/256|0})`}
+function cropTensor(im,c){
+ // Square crop centred on the cell; the cell diameter fills crop.cell_fraction of the side, the rest is red-cell context,
+ // exactly as specified by the model's wbc.json (the training notebook uses the same rule).
+ const J=mdl.json,S=J.input.size||224,frac=(J.crop&&J.crop.cell_fraction)||0.55,side=2*c.r/frac,cv=mk(S,S),g=cv.getContext('2d');
+ g.fillStyle=meanColor(im);g.fillRect(0,0,S,S);
+ const sx=c.x-side/2,sy=c.y-side/2,k=S/side,x0=Math.max(0,sx),y0=Math.max(0,sy),x1=Math.min(im.w,sx+side),y1=Math.min(im.h,sy+side);
+ if(x1>x0&&y1>y0)g.drawImage(im.src,x0,y0,x1-x0,y1-y0,(x0-sx)*k,(y0-sy)*k,(x1-x0)*k,(y1-y0)*k);
+ const d=g.getImageData(0,0,S,S).data,mean=J.input.mean||[0,0,0],std=J.input.std||[1,1,1],P=S*S,a=new Float32Array(3*P);
+ for(let i=0;i<P;i++)for(let ch=0;ch<3;ch++)a[ch*P+i]=(d[i*4+ch]/255-mean[ch])/std[ch];
+ return a;
+}
+async function suggest(im){
+ if(!mdl.sess||!im.cands||!im.cands.length)return;const J=mdl.json,S=J.input.size||224,T=J.temperature||1,o=window.ort;
+ for(const c of im.cands){if(c.mid===J.id)continue;
+  try{const out=await mdl.sess.run({[mdl.inName]:new o.Tensor('float32',cropTensor(im,c),[1,3,S,S])}),L=Array.from(out[mdl.outName].data).map(v=>v/T),mx=Math.max(...L),e=L.map(v=>Math.exp(v-mx)),z=e.reduce((a,b)=>a+b,0),pr=e.map(v=>v/z);
+   const k=pr.indexOf(Math.max(...pr)),cls=J.classes[k],thr=(J.thresholds&&J.thresholds[cls])??0;
+   c.mid=J.id;c.probs=Object.fromEntries(J.classes.map((n,i)=>[n,+pr[i].toFixed(4)]));c.sugConf=+pr[k].toFixed(4);
+   if(pr[k]<thr){c.sug='cant_tell';c.sugLabel=tr('0 Can’t tell · to confirm')}else{c.sug=cls;const di=DIFF.findIndex(d=>d.id===cls);c.sugLabel=tr(`${di+1} ${DIFF[di].n} ${Math.round(pr[k]*100)}% · to confirm`)}
+  }catch(err){c.mid=null;console.warn(err)}}
+ if(I()===im){draw();renderDiff()}
+}
+function renderAgree(){const s=ds.cur;if(!s){$('#mdlAgree').textContent='';return}const its=[];for(const m of imgs)if(m.diff===s.id)for(const it of m.items)if(it.t==='wbc'&&it.pred)its.push(it);
+ const sure=its.filter(it=>it.pred.cls!=='cant_tell'),ag=sure.filter(it=>it.pred.cls===DIFF[it.k].id).length,un=its.length-sure.length;
+ $('#mdlAgree').textContent=its.length?`This count: model agreed with you on ${ag} of ${sure.length} cells`+(sure.length?` (${Math.round(ag/sure.length*100)}%)`:'')+(un?`, unsure on ${un}`:''):''}
+function renderMdl(){const J=mdl.json;
+ $('#mdlTag').textContent=J?J.id:'';$('#mdlRm').hidden=!J;$('#mdlIn').textContent=J?'Replace model…':'Install model…';
+ $('#mdlSt').textContent=mdl.err?mdl.err:J?`Runs on this PC. ${J.classes.length} classes, ${J.input.size||224} px crops. Suggestions are shown, never applied: your key decides every cell.`:'No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.';
+ $('#mdlWarn').hidden=!(J&&J.stub);$('#mdlWarn').textContent=J&&J.stub?'STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'';
+ renderAgree()}
+function clearSugs(){for(const im of imgs)for(const c of im.cands||[]){delete c.mid;delete c.sug;delete c.sugLabel;delete c.probs;delete c.sugConf}}
+$('#mdlIn').addEventListener('click',()=>$('#mdlFile').click());
+$('#mdlFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';const fo=fs.find(f=>/\.onnx$/i.test(f.name)),fj=fs.find(f=>/\.json$/i.test(f.name));
+ if(!fo||!fj){toast('Select both files together: wbc.onnx and wbc.json');return}
+ try{const json=JSON.parse(await fj.text()),bytes=await fo.arrayBuffer();await openModel(json,bytes);await dbPut('models',{key:'wbc',json,bytes});clearSugs();
+  if(ds.cur){ds.cur.log.push({t:Date.now(),act:'model',model:json.id});schedSess()}renderMdl();const im=I();if(im&&im.cands)suggest(im);toast('Model installed: '+json.id)}
+ catch(err){mdl.err=String(err&&err.message||err);renderMdl();toast(mdl.err)}});
+$('#mdlRm').addEventListener('click',e=>confirmClick(e.currentTarget,'Remove model',async()=>{await dbDo('models','readwrite',o=>o.delete('wbc')).catch(()=>{});Object.assign(mdl,{json:null,sess:null,err:''});clearSugs();renderMdl();draw();toast('Model removed. Counting is fully manual.')}));
+$('#mdlShow').addEventListener('change',draw);
+(async()=>{try{const r=await dbDo('models','readonly',o=>o.get('wbc'));if(r&&r.json&&r.bytes)await openModel(r.json,r.bytes)}catch(err){mdl.err='Stored model could not be loaded: '+(err&&err.message||err)}renderMdl()})();
+
 /* ---------- language (EN / FR) ---------- */
 const FR={
 'Lab imaging workbench':'Atelier d\u2019imagerie de laboratoire','Live camera':'Caméra en direct','Files':'Fichiers','Combine':'Combiner','Report':'Rapport','Export ▾':'Exporter ▾','Open images':'Ouvrir des images','Language':'Langue',
@@ -1222,7 +1364,7 @@ const FR={
 'Total cells':'Cellules totales','Density':'Densité','Viability':'Viabilité','Live cells / mL':'Cellules vivantes / mL','Total cells / mL':'Cellules totales / mL','Covered area':'Aire couverte','Field area':'Aire du champ','Cells counted':'Cellules comptées','Transfection efficiency':'Efficacité de transfection',
 'live':'vivantes','dead':'mortes','transfected':'transfectées','not transfected':'non transfectées',
 'Histogram':'Histogramme','RGB':'RVB','grey':'gris','Min / Max':'Min / Max','Best fit':'Ajustement optimal','Black':'Noir','White':'Blanc','Gamma':'Gamma','Adjust':'Réglages','Brightness':'Luminosité','Contrast':'Contraste','Saturation':'Saturation','Sharpness':'Netteté','Invert':'Inverser','Over-exposure indicator':'Indicateur de surexposition','Reset image':'Réinitialiser l\u2019image','Image comparison':'Comparaison d\u2019images','Compare with':'Comparer avec','None':'Aucune','Split':'Séparation','Image info':'Infos image','Size':'Taille','File':'Fichier','Field of view':'Champ de vue','Added':'Ajoutée','Generated sample':'Échantillon généré','Created here':'Créée ici',
-'Close':'Fermer','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
+'Close':'Fermer','Classifier':'Classifieur','Show the model’s suggestion on each detected cell':'Afficher la suggestion du modèle sur chaque cellule détectée','Install model…':'Installer un modèle…','Replace model…':'Remplacer le modèle…','Remove model':'Retirer le modèle','No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.':'Aucun classifieur installé. Le comptage est entièrement manuel. Installez un wbc.onnx entraîné avec son wbc.json.','STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'MODÈLE FACTICE : poids sans signification, uniquement pour tester l’application. Ne jamais l’utiliser pour compter.','Select both files together: wbc.onnx and wbc.json':'Sélectionnez les deux fichiers ensemble : wbc.onnx et wbc.json','Model removed. Counting is fully manual.':'Modèle retiré. Le comptage est entièrement manuel.','wbc.onnx does not match the sha256 written in wbc.json':'wbc.onnx ne correspond pas au sha256 indiqué dans wbc.json','0 Can’t tell · to confirm':'0 Indéterminée · à valider','Find white cells automatically':'Trouver les leucocytes automatiquement','Find white cells on this field':'Trouver les leucocytes sur ce champ','Sample blood smear':'Échantillon frottis sanguin','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
 'Neutrophil':'Neutrophile','Lymphocyte':'Lymphocyte','Monocyte':'Monocyte','Eosinophil':'Éosinophile','Basophil':'Basophile','Can’t tell':'Indéterminée',
 'Training log':'Journal d’apprentissage','Stays on this PC. Every field keeps its full-resolution image and each labelled cell, ready to train and check the classifier later.':'Reste sur ce PC. Chaque champ garde son image pleine résolution et chaque cellule étiquetée, pour entraîner et vérifier le classifieur plus tard.','Lab name':'Nom du laboratoire','Consent reference':'Référence du consentement','Signed agreement no.':'N° de convention signée','The lab has given written consent to export these images (Law 18-07)':'Le laboratoire a donné son consentement écrit à l’export de ces images (loi 18-07)','Export dataset (.zip)':'Exporter le jeu de données (.zip)','Delete log':'Supprimer le journal',
 'Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.':'Formule leucocytaire manuelle. Capturez un champ (Espace ou pédale), appuyez sur 1–5 pour le type (0 = indéterminée), cliquez chaque leucocyte, puis Espace pour le champ suivant.',
@@ -1245,7 +1387,13 @@ for(const[k,v]of Object.entries(FR))if(/^\d+× objective$/.test(k))FR[k]=v;
 const FRX=[
  [/^(\d+×) objective$/,a=>'Objectif '+a],
  [/^White cell differential — manual count, n = (\d+) — validated by (.+)$/,(a,b)=>`Formule leucocytaire — comptage manuel, n = ${a} — validé par ${b}`],
- [/^(\d+) fields?$/,a=>a+(a==='1'?' champ':' champs')],[/^(\d+) fields? · (\d+) labelled cells?(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],
+ [/^(\d+) fields?$/,a=>a+(a==='1'?' champ':' champs')],[/^Runs on this PC\. (\d+) classes, (\d+) px crops\. Suggestions are shown, never applied: your key decides every cell\.$/,(a,b)=>`Fonctionne sur ce PC. ${a} classes, découpes de ${b} px. Les suggestions sont affichées, jamais appliquées : votre touche décide de chaque cellule.`],
+ [/^This count: model agreed with you on (\d+) of (\d+) cells(?: \((\d+)%\))?(?:, unsure on (\d+))?$/,(a,b,c,d)=>`Ce comptage : le modèle était d’accord sur ${a} cellules sur ${b}`+(c?` (${c} %)`:'')+(d?`, incertain sur ${d}`:'')],
+ [/^Model installed: (.+)$/,a=>'Modèle installé : '+a],
+ [/^(\d) (Neutrophil|Lymphocyte|Monocyte|Eosinophil|Basophil) (\d+)% · to confirm$/,(a,b,c)=>`${a} ${FR[b]} ${c} % · à valider`],
+ [/^(\d+) white cells found$/,a=>`${a} leucocytes trouvés`],
+ [/^(\d+) detected cells? left: press 1–5 or 0 to label the highlighted one, Tab to skip it, or click any cell\.$/,a=>`${a} leucocyte(s) détecté(s) restant(s) : 1–5 ou 0 pour classer celui en surbrillance, Tab pour l’ignorer, ou cliquez une cellule.`],
+ [/^(\d+) fields? · (\d+) labelled cells?(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],
  [/^Target of (\d+) cells reached\. Finish, or relabel existing marks\.$/,a=>`Objectif de ${a} cellules atteint. Terminez, ou reclassez les marques.`],
  [/^Target reached: (\d+) cells\. Review, then finish\.$/,a=>`Objectif atteint : ${a} cellules. Vérifiez, puis terminez.`],
  [/^Cells not classified \(can’t tell\): (\d+), excluded from the percentages\.$/,a=>`Cellules non classées (indéterminées) : ${a}, exclues des pourcentages.`],
@@ -1299,6 +1447,7 @@ const t0=addImage(tissueCv,'Sample stained tissue',{calIdx:4,sample:1});
 const[pc,fc]=sCulture();
 const p0=addImage(pc,'Sample phase contrast',{calIdx:3,sample:1}),f0=addImage(fc,'Sample GFP fluorescence',{calIdx:3,sample:1});p0.pair=f0.id;f0.pair=p0.id;
 addImage(sChamber(),'Sample counting chamber',{calIdx:2,sample:1});
+addImage(sSmear(),'Sample blood smear',{calIdx:6,sample:1});
 t0.items.push({id:uid++,t:'line',n:1,p:[[300,420],[520,470]],c:COLS[0],z:2},{id:uid++,t:'circle',n:2,p:[[900,300],[950,330]],c:COLS[0],z:2},{id:uid++,t:'polygon',n:3,p:[[1040,600],[1180,560],[1250,700],[1130,790],[1010,720]],c:COLS[3],z:2},{id:uid++,t:'text',p:[[620,130]],s:'Region of interest',c:COLS[4],z:2});
 cur=0;renderRail();renderStyle();setTool('pan');setMode('count');
 const ro=new ResizeObserver(()=>{resize();if(!view.init){view.init=1;fit()}});ro.observe(viewer);

@@ -1,0 +1,47 @@
+{
+ "id": "wbc-STUB-864b4e15",
+ "stub": true,
+ "sha256": "864b4e15624c1d7fa5770d8036e6be23d8db28609600d8fbe7b643608504fd90",
+ "task": "wbc-5class",
+ "classes": [
+  "neutrophil",
+  "lymphocyte",
+  "monocyte",
+  "eosinophil",
+  "basophil"
+ ],
+ "input": {
+  "name": "input",
+  "size": 224,
+  "layout": "NCHW",
+  "color": "RGB",
+  "mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "std": [
+   0.229,
+   0.224,
+   0.225
+  ]
+ },
+ "output": {
+  "name": "logits"
+ },
+ "crop": {
+  "mode": "cell_fraction",
+  "cell_fraction": 0.55,
+  "note": "square crop centred on the cell; the cell diameter fills 55% of the side, the rest is red-cell context"
+ },
+ "temperature": 1.0,
+ "thresholds": {
+  "neutrophil": 0.5,
+  "lymphocyte": 0.5,
+  "monocyte": 0.5,
+  "eosinophil": 0.5,
+  "basophil": 0.9
+ },
+ "metrics": null,
+ "note": "STUB for testing the app's model slot. Weights are meaningless. Never use for counting."
+}

@@ -4,6 +4,9 @@
 ### Ce que fait LabScan
 - **Caméra en direct** : toute caméra de microscope USB reconnue comme webcam. Capture, figer, accéléré, pédale.
 - **Formule leucocytaire** : touches 1–5 (0 = indéterminée), un clic par leucocyte, objectif 100 ou 200 cellules, rapport avec pourcentages et valeurs absolues, *« validé par »* l'opérateur.
+- **Détection automatique des leucocytes** : chaque champ capturé est analysé, chaque leucocyte candidat est entouré ; 1–5 ou 0 classe celui en surbrillance, Tab ignore une fausse détection. Rien n'est compté sans la touche du technicien.
+- **Emplacement pour classifieur** (hors ligne) : « Installer un modèle… » charge un wbc.onnx avec son wbc.json, vérifié par sha256. Le modèle affiche une « suggestion · à valider » ; la touche du technicien décide toujours. Aucun modèle entraîné n'est fourni dans cette version.
+- **Linux** : correctif du bac à sable Chromium (Ubuntu 24.04 et plus récents).
 - Mesures étalonnées (longueur, aire, périmètre, angle), comptage cellulaire, cellule de Neubauer (viabilité), confluence, transfection, panorama, profondeur de champ étendue, multicanal, rapports.
 - Journal d'apprentissage local : chaque champ et chaque cellule étiquetée restent sur le PC du laboratoire. Export uniquement avec le consentement écrit du laboratoire (loi 18-07), sans code dossier.
 
