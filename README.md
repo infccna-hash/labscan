@@ -10,6 +10,24 @@ Built for labs that already own a microscope and a camera but are stuck with poo
 
 **Language:** French or English, switched with the FR / EN button. French is chosen automatically on French- and Arabic-language systems.
 
+## White cell differential (formule leucocytaire)
+
+The daily manual differential, done on screen instead of a mechanical tally counter.
+
+1. **Analyze → WBC differential**: enter the lab's case code (never a patient name), the operator who validates, stain, target (100 or 200) and optionally the WBC count.
+2. **Live camera**: centre a field, press **Space** or the foot pedal to snap it.
+3. Press **1–5** to choose the type (1 neutrophil, 2 lymphocyte, 3 monocyte, 4 eosinophil, 5 basophil, **0** can't tell), then click each white cell. Clicking a mark with another type relabels it; with the same type removes it.
+4. **Space** returns to live for the next field. Counting stops at the target.
+5. **Finish and report** prints: counts, percentages, absolute counts from the WBC, cells not classified, and *"White cell differential — manual count, n = 100 — validated by …"*. Counting assistance, not a diagnosis.
+
+Counter mode claims the digit keys and Space/Enter/F9/Page Down, so a foot pedal snaps fields instead of creating stray images. "Keys only" mode keeps a plain tally without positions.
+
+### Training log (stays on the lab's PC)
+
+Every snapped field is stored in the browser's local database with its **full-resolution image** and each labelled cell — `{fieldId, imageFullRes, cal, objective, stain, cameraLabel, operator, timestamp, points:[{x,y,cls,conf}]}` — plus a log of every add, relabel and removal. Unfinished counts survive a reload and can be resumed.
+
+Export (.zip: `manifest.json` + `images/*.png`) is only enabled after entering the lab's name and consent reference and confirming its written consent (Law 18-07). Case codes are never exported.
+
 ## Features
 
 - **Live camera** — live view from any USB camera that works as a standard webcam (UVC): camera and resolution picker, objective selection with live scale bar and graticule, freeze, snap to gallery, time-lapse (5 s to 5 min). Snap with Space, Enter, F9 or Page Down, so USB foot pedals that send a key press work too.

@@ -120,6 +120,21 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 #mode button{white-space:normal;line-height:1.2}
 .row .btn{white-space:normal;height:auto;min-height:40px;padding:6px 12px;line-height:1.2}
 #zfit{width:auto!important;padding:0 10px}
+#mode button[data-m=diff]{grid-column:1/-1}
+.dprog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 10px}
+.dprog div{height:100%;background:var(--acc);width:0;transition:width .2s}
+.dprog.full div{background:var(--ok)}
+.dchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+.dchips button{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:4px 8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;text-align:left;min-height:48px}
+.dchips button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dchips kbd{font:700 12px/1 "Hanken Grotesk",system-ui;background:var(--ink);color:#fff;border-radius:5px;padding:4px 6px}
+.dchips .nm{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dchips .ct{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-variant-numeric:tabular-nums}
+.dchips .ct b{font-size:18px}
+.dchips .ct small{color:var(--mut);font-size:12px}
+.dhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dhead b{font-size:15px}
+.dhead span{color:var(--mut);font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:90vw}
 .modal{position:fixed;inset:0;background:rgba(10,12,16,.55);z-index:30;display:grid;place-items:center;padding:16px}
 .card{background:#fff;border-radius:14px;width:min(980px,100%);max-height:calc(100% - 8px);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3)}
@@ -209,6 +224,7 @@ td.x button:hover{color:var(--bad);background:#fdecec}
     <select id="camObj" aria-label="Objective"></select>
     <select id="camTL" aria-label="Time-lapse"><option value="0">Time-lapse off</option><option value="5">Snap every 5 s</option><option value="30">Snap every 30 s</option><option value="60">Snap every 1 min</option><option value="300">Snap every 5 min</option></select>
     <span class="rec" id="camRec" hidden></span>
+    <button class="btn sm pri" id="camBack" hidden>Back to live (Space)</button>
     <button class="btn sm" id="camFrz">Freeze</button>
     <button class="btn sm pri" id="camSnap">Snap</button>
     <button class="btn sm" id="camX">Close camera</button>
@@ -249,11 +265,46 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 
   <div data-pane="analyze" hidden>
    <section>
-    <div class="seg" id="mode"><button data-m="count" class="on">Cell count</button><button data-m="chamber">Chamber</button><button data-m="conf">Confluency</button><button data-m="tf">Transfection</button></div>
+    <div class="seg" id="mode"><button data-m="diff">WBC differential</button><button data-m="count" class="on">Cell count</button><button data-m="chamber">Chamber</button><button data-m="conf">Confluency</button><button data-m="tf">Transfection</button></div>
     <p class="note" id="modeNote"></p>
    </section>
+   <section id="diffBox" hidden>
+    <div id="dfResume" hidden><p class="note" id="dfResT" style="margin:0 0 8px"></p><div class="row"><button class="btn pri" id="dfResB">Resume count</button><button class="btn" id="dfDisB">Discard</button></div></div>
+    <div id="dfDone" hidden><p class="note" id="dfDoneT" style="margin:0 0 8px"></p><div class="row"><button class="btn" id="dfDoneB">Open last report</button></div></div>
+    <div id="dfStart">
+     <h2>New differential</h2>
+     <div class="g2">
+      <div><label for="dfCase">Case code</label><input type="text" id="dfCase" maxlength="30" placeholder="2026-0412" autocomplete="off"></div>
+      <div><label for="dfOp">Operator (validates the result)</label><input type="text" id="dfOp" maxlength="40" autocomplete="off"></div>
+      <div><label for="dfStain">Stain</label><select id="dfStain"><option value="May-Grünwald-Giemsa">May-Grünwald-Giemsa</option><option value="Giemsa">Giemsa</option><option value="Wright">Wright</option><option value="Other">Other</option></select></div>
+      <div><label for="dfWbc">WBC count, ×10³/µL (optional)</label><input type="number" id="dfWbc" min="0" step="any"></div>
+     </div>
+     <label style="margin-top:10px">Cells to count</label>
+     <div class="seg" id="dfTgt"><button data-v="100" class="on">100</button><button data-v="200">200</button></div>
+     <p class="note">No patient names: use the lab’s own case code.</p>
+     <div class="row" style="margin-top:8px"><button class="btn pri" id="dfGo">Start counting</button></div>
+    </div>
+    <div id="dfRun" hidden>
+     <div class="dhead"><b id="dfHd"></b><span id="dfSub"></span></div>
+     <div class="big" id="dfN" style="margin-top:8px"></div>
+     <div class="dprog" id="dfProg"><div id="dfBar"></div></div>
+     <div class="dchips" id="dfChips"></div>
+     <div class="seg" id="dfMode" style="margin-top:10px"><button data-v="click" class="on">Click to place</button><button data-v="keys">Keys only</button></div>
+     <p class="note" id="dfHint"></p>
+     <div class="row" style="margin-top:8px"><button class="btn" id="dfNext">Next field</button><button class="btn" id="dfUndo">Undo</button></div>
+     <div class="row" style="margin-top:6px"><button class="btn pri" id="dfFin">Finish and report</button></div>
+     <div class="row" style="margin-top:6px"><button class="btn danger" id="dfCan">Cancel this count</button></div>
+    </div>
+   </section>
+   <section id="dfLogBox" hidden>
+    <h2>Training log <small id="dfLogN"></small></h2>
+    <p class="note" style="margin-top:0">Stays on this PC. Every field keeps its full-resolution image and each labelled cell, ready to train and check the classifier later.</p>
+    <div class="g2" style="margin-top:8px"><div><label for="dfLab">Lab name</label><input type="text" id="dfLab" maxlength="60"></div><div><label for="dfRef">Consent reference</label><input type="text" id="dfRef" maxlength="60" placeholder="Signed agreement no."></div></div>
+    <label class="tog"><input type="checkbox" id="dfCons"> The lab has given written consent to export these images (Law 18-07)</label>
+    <div class="row" style="margin-top:8px"><button class="btn" id="dfExp" disabled>Export dataset (.zip)</button><button class="btn danger" id="dfClr">Delete log</button></div>
+   </section>
    <section id="resBox"><div class="stats" id="res"></div><div id="formula"></div></section>
-   <section>
+   <section id="clsBox">
     <h2>Classes <small id="dens"></small></h2>
     <div class="big" id="total">0</div>
     <div class="cls" id="cls"></div>
@@ -276,7 +327,7 @@ td.x button:hover{color:var(--bad);background:#fdecec}
     <select id="tfImg"></select>
     <div class="sl" style="margin-top:6px"><label for="tfT">Intensity cut</label><input type="range" id="tfT" min="0" max="255" value="0"><output id="tfTO">auto</output></div>
    </section>
-   <section>
+   <section id="detBox">
     <h2>Detection</h2>
     <div class="seg" id="pol"><button data-v="dark" class="on">Dark objects</button><button data-v="bright">Bright objects</button></div>
     <div class="sl"><label for="thr">Threshold</label><input type="range" id="thr" min="-60" max="60" value="0"><output id="thrO">auto</output></div>
@@ -342,11 +393,12 @@ const TOOLS=[
  ['text','Text annotation (T)','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>','t'],0,
  ['calib','Calibrate with a known length','<path d="M3 15 15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/>','']
 ];
-const TIPS={pan:'Drag to pan, drag a shape to move it, scroll or pinch to zoom',line:'Drag to measure a length',arrow:'Drag to draw an arrow',polyline:'Click points, double-click or Done to finish',caliper:'Drag a reference line, then click the point to measure from',rect:'Drag to measure a rectangle',circle:'Drag from the centre outwards',polygon:'Click corners, click the first point or Done to close',contour:'Drag around the outline of an object',angle:'Click start, vertex, end',dangle:'Click two points for line 1, two for line 2',count:'Click each cell to count it in the selected class',text:'Click to place the text',calib:'Drag across a feature of the known length set in Calibration'};
+const TIPS={wbc:'Press 1–5 (0 = can’t tell) to pick the type, then click each white cell. Click a mark again to relabel it, or with the same type to remove it',pan:'Drag to pan, drag a shape to move it, scroll or pinch to zoom',line:'Drag to measure a length',arrow:'Drag to draw an arrow',polyline:'Click points, double-click or Done to finish',caliper:'Drag a reference line, then click the point to measure from',rect:'Drag to measure a rectangle',circle:'Drag from the centre outwards',polygon:'Click corners, click the first point or Done to close',contour:'Drag around the outline of an object',angle:'Click start, vertex, end',dangle:'Click two points for line 1, two for line 2',count:'Click each cell to count it in the selected class',text:'Click to place the text',calib:'Drag across a feature of the known length set in Calibration'};
 const NAMES={line:'Length',arrow:'Arrow',polyline:'Polyline',caliper:'Caliper',rect:'Rectangle',circle:'Circle',polygon:'Polygon',contour:'Contour',angle:'Angle',dangle:'Line angle',text:'Text'};
 const DRAG=['line','arrow','rect','circle','calib','caliper'],SEQ={angle:3,dangle:4,polyline:0,polygon:0};
 const ADJ0={black:0,white:255,gamma:100,b:100,c:100,s:100,sharp:0,inv:false,over:false};
-const MODES={count:['Detect cells','Detects objects into the selected class. Correct by hand with the count tool: add missed cells, select extras and press Delete.'],chamber:['Detect live / dead','Neubauer counting chamber. Detected cells are split by stain: clear cells go to Class A (live), dark trypan-blue cells to Class B (dead). Adjust by hand, then set the squares you counted.'],conf:['Measure confluency','Share of the field covered by cells, from the detection mask. Raise the threshold if gaps between cells are being filled.'],tf:['Measure transfection','Detects cells on this image (phase contrast), then classes each by its brightness in the matching fluorescence image: Class A not transfected, Class B transfected.']};
+const DIFF=[{id:'neutrophil',n:'Neutrophil',a:'N',c:'#ffd400'},{id:'lymphocyte',n:'Lymphocyte',a:'L',c:'#29d3ff'},{id:'monocyte',n:'Monocyte',a:'M',c:'#b98cff'},{id:'eosinophil',n:'Eosinophil',a:'E',c:'#ff7a45'},{id:'basophil',n:'Basophil',a:'B',c:'#ff3fa4'},{id:'cant_tell',n:'Can’t tell',a:'?',c:'#c7cbd1'}];
+const MODES={diff:['','Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.'],count:['Detect cells','Detects objects into the selected class. Correct by hand with the count tool: add missed cells, select extras and press Delete.'],chamber:['Detect live / dead','Neubauer counting chamber. Detected cells are split by stain: clear cells go to Class A (live), dark trypan-blue cells to Class B (dead). Adjust by hand, then set the squares you counted.'],conf:['Measure confluency','Share of the field covered by cells, from the detection mask. Raise the threshold if gaps between cells are being filled.'],tf:['Measure transfection','Detects cells on this image (phase contrast), then classes each by its brightness in the matching fluorescence image: Class A not transfected, Class B transfected.']};
 
 let imgs=[],cur=-1,tool='pan',cls=0,view={s:1,x:0,y:0},draft=null,drag=null,sel=null,uid=1,pol='dark',mode='count',tissueCv=null;
 const style={c:0,z:2,showM:true,tbg:true};
@@ -440,7 +492,7 @@ function addImage(src,name,o={}){
  imgs.push(im);return im;
 }
 function thumbTo(cnv,im,cover){const g=cnv.getContext('2d'),W=cnv.width,H=cnv.height,r=cover?Math.max(W/im.w,H/im.h):Math.min(W/im.w,H/im.h);g.fillStyle='#0e1013';g.fillRect(0,0,W,H);g.filter=filt(im.adj);g.drawImage(im.disp,(W-im.w*r)/2,(H-im.h*r)/2,im.w*r,im.h*r);g.filter='none'}
-function select(i){if(i<0||i>=imgs.length)return;if(live.on)camStop(1);cur=i;sel=null;draft=null;syncAll();fit();renderGal()}
+function select(i,keepCam){if(i<0||i>=imgs.length)return;if(live.on){if(keepCam){live.hold=true;updCamBar()}else camStop(1)}cur=i;sel=null;draft=null;syncAll();fit();renderGal()}
 function loadFiles(files){
  const list=[...files].filter(f=>f.type.startsWith('image/'));if(!list.length){toast('Choose JPEG, PNG or WebP images');return}
  let n=0;const done=()=>{if(++n===list.length)select(imgs.length-1)};
@@ -450,16 +502,16 @@ function removeImage(id){const i=imgs.findIndex(x=>x.id===id);if(i<0)return;imgs
 
 /* ---------- undo ---------- */
 function snap(){const im=I();im.undo.push(JSON.stringify(im.items));if(im.undo.length>100)im.undo.shift();im.redo=[]}
-function undo(){const im=I();if(!im||!im.undo.length)return;im.redo.push(JSON.stringify(im.items));im.items=JSON.parse(im.undo.pop());sel=null;changed()}
-function redo(){const im=I();if(!im||!im.redo.length)return;im.undo.push(JSON.stringify(im.items));im.items=JSON.parse(im.redo.pop());sel=null;changed()}
+function undo(){const im=I();if(!im||!im.undo.length)return;if(im.field&&ds.cur){ds.cur.log.push({t:Date.now(),act:'undo',fieldId:im.field});schedSess()}im.redo.push(JSON.stringify(im.items));im.items=JSON.parse(im.undo.pop());sel=null;changed()}
+function redo(){const im=I();if(!im||!im.redo.length)return;if(im.field&&ds.cur){ds.cur.log.push({t:Date.now(),act:'redo',fieldId:im.field});schedSess()}im.undo.push(JSON.stringify(im.items));im.items=JSON.parse(im.redo.pop());sel=null;changed()}
 function nextN(){return I().items.reduce((m,x)=>Math.max(m,x.n||0),0)+1}
 function commit(it){const im=I();snap();it.id=uid++;if(it.t!=='count'&&it.t!=='text')it.n=nextN();if(it.t!=='count'){it.c=COLS[style.c]}it.z=style.z;im.items.push(it);changed()}
 function removeItem(id){const im=I();snap();im.items=im.items.filter(x=>x.id!==id);if(sel===id)sel=null;changed()}
-function changed(){draw();renderTable();renderCounts();renderRes();renderGal()}
+function changed(){draw();renderTable();renderCounts();renderRes();renderGal();const im=I();if(im&&im.field)schedField(im);renderDiff()}
 
 /* ---------- view ---------- */
 function resize(){const r=viewer.getBoundingClientRect(),d=dpr();cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));draw()}
-function fit(){if(live.on){fitLive();return}const im=I();if(!im)return;const r=viewer.getBoundingClientRect();view.s=Math.min((r.width-40)/im.w,(r.height-40)/im.h);view.x=(r.width-im.w*view.s)/2;view.y=(r.height-im.h*view.s)/2;draw()}
+function fit(){if(live.on&&!live.hold){fitLive();return}const im=I();if(!im)return;const r=viewer.getBoundingClientRect();view.s=Math.min((r.width-40)/im.w,(r.height-40)/im.h);view.x=(r.width-im.w*view.s)/2;view.y=(r.height-im.h*view.s)/2;draw()}
 function zoomAt(f,sx,sy){const ns=clamp(view.s*f,.02,40),k=ns/view.s;view.x=sx-(sx-view.x)*k;view.y=sy-(sy-view.y)*k;view.s=ns;draw()}
 function zoomC(f){const r=viewer.getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)}
 function filt(a){return `brightness(${a.b}%) contrast(${a.c}%) saturate(${a.s}%)`+(a.inv?' invert(1)':'')}
@@ -511,6 +563,7 @@ function overlay(g,im,M,S,u,W,H,live){
    case 'polygon':case 'contour':{P.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));const open=it===draft&&it.t==='polygon';if(!open)g.closePath();fa();st();if(it.t==='polygon')P.forEach(dotAt);if(open&&P.length>2){g.beginPath();g.arc(P[0][0],P[0][1],7*z,0,7);g.stroke()}break}
    case 'angle':{g.moveTo(...P[0]);g.lineTo(...P[1]);if(P[2])g.lineTo(...P[2]);st();if(P[2]){const a1=Math.atan2(P[0][1]-P[1][1],P[0][0]-P[1][0]),a2=Math.atan2(P[2][1]-P[1][1],P[2][0]-P[1][0]);let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;g.beginPath();g.arc(P[1][0],P[1][1],18*z,a1,a1+d,d<0);g.stroke()}break}
    case 'dangle':{g.moveTo(...P[0]);g.lineTo(...P[1]);st();if(P[2]){g.beginPath();g.moveTo(...P[2]);g.lineTo(...(P[3]||P[2]));st()}P.forEach(dotAt);break}
+   case 'wbc':{const d=DIFF[it.k]||DIFF[5],rr=10*z;g.strokeStyle=d.c;g.fillStyle=d.c;g.arc(P[0][0],P[0][1],rr,0,7);st();g.font=`800 ${12*z}px "Hanken Grotesk",system-ui,sans-serif`;const tw=g.measureText(d.a).width;g.fillStyle='rgba(14,16,19,.85)';g.beginPath();g.arc(P[0][0]+rr*1.15,P[0][1]-rr*1.15,8*z,0,7);g.fill();g.fillStyle=d.c;g.fillText(d.a,P[0][0]+rr*1.15-tw/2,P[0][1]-rr*1.15+4.2*z);break}
    case 'count':{const rr=Math.max(6*z,it.auto?it.r*S*.9:0);g.arc(P[0][0],P[0][1],rr,0,7);st();dotAt(P[0]);break}
   }
   let lab='';
@@ -540,7 +593,7 @@ function graticule(g,W,H,im){
 }
 function draw(){
  const d=dpr(),W=cv.width/d,H=cv.height/d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
- if(live.on){drawLive(W,H);return}
+ if(live.on&&!live.hold){drawLive(W,H);return}
  const im=I();if(!im){$('#hudCal').textContent='No image';return}
  base(ctx,im,view.x,view.y,view.s,true);
  overlay(ctx,im,toScr,view.s,1,W,H,true);
@@ -576,12 +629,13 @@ function finish(){const it=draft;draft=null;if(!it)return;$('#tipT').textContent
 cv.addEventListener('pointerdown',e=>{
  const im=I();if(!im&&!live.on)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:dist(a,b),s:view.s};if(drag&&drag.draw)draft=null;drag=null;return}
- if(live.on&&ptrs.size===1){drag={pan:1,x:e.offsetX,y:e.offsetY,vx:view.x,vy:view.y};return}
+ if(live.on&&!live.hold&&ptrs.size===1){drag={pan:1,x:e.offsetX,y:e.offsetY,vx:view.x,vy:view.y};return}
  const p=toImg(e.offsetX,e.offsetY);
  if(tool==='pan'||e.button===1){const h=e.button===1?null:hit(p);
   if(h!=null){sel=h;renderTable();draw();const it=im.items.find(x=>x.id===h);drag={move:it,start:p,orig:JSON.stringify(it.p),moved:0}}
   else{if(sel!=null){sel=null;renderTable();draw()}drag={pan:1,x:e.offsetX,y:e.offsetY,vx:view.x,vy:view.y}}
   cv.style.cursor='grabbing';return}
+ if(tool==='wbc'){wbcClick(p);return}
  if(tool==='count'){commit({t:'count',p:[p],k:cls});return}
  if(tool==='text'){const s=$('#txt').value.trim();if(!s){toast('Type the text in Annotation style first');return}commit({t:'text',p:[p],s});return}
  if(tool==='contour'){draft={t:'contour',p:[p]};drag={free:1};return}
@@ -595,7 +649,7 @@ cv.addEventListener('pointerdown',e=>{
  draft={t:tool,p:[p,p.slice()]};drag={draw:1};draw();
 });
 cv.addEventListener('pointermove',e=>{
- if(live.on){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];zoomAt(pinch.s*dist(a,b)/pinch.d/view.s,(a[0]+b[0])/2,(a[1]+b[1])/2)}else if(drag&&drag.pan){view.x=drag.vx+e.offsetX-drag.x;view.y=drag.vy+e.offsetY-drag.y;draw()}return}
+ if(live.on&&!live.hold){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];zoomAt(pinch.s*dist(a,b)/pinch.d/view.s,(a[0]+b[0])/2,(a[1]+b[1])/2)}else if(drag&&drag.pan){view.x=drag.vx+e.offsetX-drag.x;view.y=drag.vy+e.offsetY-drag.y;draw()}return}
  const im=I();if(!im)return;const p=toImg(e.offsetX,e.offsetY);
  $('#hudPos').textContent=(p[0]>=0&&p[1]>=0&&p[0]<im.w&&p[1]<im.h)?`x ${Math.round(p[0])}  y ${Math.round(p[1])}`+(im.cal>0?`  ·  ${(p[0]*im.cal).toFixed(1)}, ${(p[1]*im.cal).toFixed(1)} µm`:''):'—';
  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
@@ -687,7 +741,7 @@ $('#showM').addEventListener('change',e=>{style.showM=e.target.checked;draw()});
 $('#tbg').addEventListener('change',e=>{style.tbg=e.target.checked;draw()});
 
 function renderTable(){
- const im=I(),rows=im?im.items.filter(x=>x.t!=='count'):[];
+ const im=I(),rows=im?im.items.filter(x=>x.t!=='count'&&x.t!=='wbc'):[];
  $('#mCount').textContent=rows.length?rows.length+' items':'';
  $('#mBody').innerHTML=rows.length?rows.map(it=>{const m=measure(it,im.cal);return `<tr data-id="${it.id}" class="${it.id===sel?'sel':''}"><td>${it.n||''}</td><td><span class="dot" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${esc(it.c||'#fff')}"></span>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td><td class="x"><button data-del="${it.id}" aria-label="Delete">✕</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Pick a tool on the left and draw on the image</td></tr>';
  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1))};
@@ -712,7 +766,7 @@ function renderRes(){
  $('#res').innerHTML=o.rows.map(r=>`<div class="${r[2]?'hero':''}"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
  $('#formula').innerHTML=o.f?`<div class="formula">${o.f}</div>`:'';
 }
-function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
+function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);const dm=m==='diff';$('#diffBox').hidden=!dm;$('#dfLogBox').hidden=!dm;$('#resBox').hidden=dm;$('#clsBox').hidden=dm;$('#detBox').hidden=dm;if(dm){renderDiff();logStats();if(ds.cur)setTool('wbc')}else if(tool==='wbc')setTool('pan');$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';if(!dm)$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
  if(m==='tf'){const im=I();if(im&&im.pair)$('#tfImg').value=im.pair}
  if(m==='chamber'||m==='tf')cls=0;
  renderCounts();renderRes();draw()}
@@ -878,13 +932,13 @@ function tplSvg(k){const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" he
 function reportHTML(){
  const L=imgs.filter(im=>rp.pick.includes(im.id)),now=new Date();
  const shot=im=>{const c=render(im,true),s=Math.min(1,1400/Math.max(c.width,c.height)),o=mk(Math.round(c.width*s),Math.round(c.height*s));o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.86)};
- const mt=im=>{const R=im.items.filter(x=>x.t!=='count');return R.length?`<table><tr><th>#</th><th>Type</th><th>Value</th><th>Detail</th></tr>${R.map(it=>{const m=measure(it,im.cal);return `<tr><td>${it.n||''}</td><td>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`:'<p class="mut">No measurements.</p>'};
+ const mt=im=>{const R=im.items.filter(x=>x.t!=='count'&&x.t!=='wbc');return R.length?`<table><tr><th>#</th><th>Type</th><th>Value</th><th>Detail</th></tr>${R.map(it=>{const m=measure(it,im.cal);return `<tr><td>${it.n||''}</td><td>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`:'<p class="mut">No measurements.</p>'};
  const cal=im=>im.cal>0?`${esc(OBJ[im.calIdx][0])} · ${im.cal.toFixed(4)} µm/px`:'Uncalibrated';
  const an=im=>{const m=im.last||'count',o=analysis(im,m),c=counts(im);if(!c.some(Boolean)&&im.cover==null)return'';return `<div class="kv">${o.rows.map(r=>`<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div>`+(o.f?`<p class="mut">${o.f}</p>`:'')};
  let body='';
  if(rp.tpl==='grid')body=`<div class="grid">${L.map(im=>`<figure><img src="${shot(im)}" alt=""><figcaption><b>${esc(im.name)}</b><br>${cal(im)} · ${im.items.filter(x=>x.t!=='count').length} measurements · ${counts(im).reduce((a,b)=>a+b,0)} counted</figcaption></figure>`).join('')}</div>`;
  if(rp.tpl==='page')body=L.map(im=>`<section class="pg"><h2>${esc(im.name)}</h2><p class="mut">${cal(im)} · ${im.w} × ${im.h} px</p><img src="${shot(im)}" alt="">${an(im)}${mt(im)}</section>`).join('');
- if(rp.tpl==='group'){const by={};for(const im of L)for(const it of im.items){if(it.t==='count'||it.t==='text')continue;(by[it.t]=by[it.t]||[]).push([im,it])}
+ if(rp.tpl==='group'){const by={};for(const im of L)for(const it of im.items){if(it.t==='count'||it.t==='text'||it.t==='wbc')continue;(by[it.t]=by[it.t]||[]).push([im,it])}
   body=Object.keys(by).map(t=>`<h2>${NAMES[t]} (${by[t].length})</h2><table><tr><th>Image</th><th>#</th><th>Value</th><th>Detail</th></tr>${by[t].map(([im,it])=>{const m=measure(it,im.cal);return `<tr><td>${esc(im.name)}</td><td>${it.n||''}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`).join('')||'<p class="mut">No measurements in the chosen images.</p>';
   body+=`<div class="grid g3">${L.map(im=>`<figure><img src="${shot(im)}" alt=""><figcaption>${esc(im.name)}</figcaption></figure>`).join('')}</div>`}
  if(rp.tpl==='analysis')body=L.map(im=>`<section class="pg"><h2>${esc(im.name)}</h2><p class="mut">${({count:'Cell count',chamber:'Counting chamber',conf:'Confluency',tf:'Transfection efficiency'})[im.last||'count']} · ${cal(im)}</p>${an(im)||'<p class="mut">No analysis run on this image.</p>'}<img src="${shot(im)}" alt=""></section>`).join('');
@@ -922,7 +976,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.pop'))$('#expM').hi
 $('#expM').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;$('#expM').hidden=true;const im=I(),x=b.dataset.x;
  if(x==='csv'){if(!imgs.length)return;const q=v=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const L=[['image','id','type','value','detail','x_px','y_px','class','auto','calibration_um_per_px']];
-  for(const m of imgs)for(const it of m.items){if(it.t==='count')L.push([m.name,'','count',it.auto?fmtArea(it.a,m.cal):'','',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),CLS[it.k].n,it.auto?'yes':'no',m.cal||'']);else{const r=measure(it,m.cal);L.push([m.name,it.n||'',NAMES[it.t],r.v,r.d,it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),'','',m.cal||''])}}
+  for(const m of imgs)for(const it of m.items){if(it.t==='wbc')L.push([m.name,'','wbc',DIFF[it.k].id,'',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),DIFF[it.k].n,'no',m.cal||'']);else if(it.t==='count')L.push([m.name,'','count',it.auto?fmtArea(it.a,m.cal):'','',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),CLS[it.k].n,it.auto?'yes':'no',m.cal||'']);else{const r=measure(it,m.cal);L.push([m.name,it.n||'',NAMES[it.t],r.v,r.d,it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),'','',m.cal||''])}}
   save('measurements.csv',L.map(r=>r.map(q).join(',')).join('\n'));return}
  if(!im)return;const c=render(im,x!=='raw'),jpg=x==='jpg';c.toBlob(bl=>bl&&save(base_()+(x==='raw'?'':'_annotated')+(jpg?'.jpg':'.png'),bl),jpg?'image/jpeg':'image/png',.92)});
 
@@ -931,7 +985,11 @@ document.addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
  if(e.target.matches('input,select,textarea'))return;
  const k=e.key.toLowerCase();
- if(live.on&&(e.key===' '||k==='enter'||k==='f9'||k==='pagedown')){e.preventDefault();camSnap();return}
+ if(mode==='diff'&&ds.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  if(/^[0-5]$/.test(e.key)){e.preventDefault();const c=e.key==='0'?5:+e.key-1;if(ds.keysOnly)blindAdd(c);else{ds.cls=c;if(tool!=='wbc')setTool('wbc');renderDiff()}return}
+  if(e.key===' '||k==='enter'||k==='f9'||k==='pagedown'){e.preventDefault();nextField();return}
+ }
+ if(live.on&&(e.key===' '||k==='enter'||k==='f9'||k==='pagedown')){e.preventDefault();if(live.hold)goLive();else camSnap();return}
  if(live.on&&k==='escape'){camStop();return}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
@@ -972,11 +1030,11 @@ async function camStart(devId){
  catch(e){toast(e.name==='NotAllowedError'?'Camera permission was refused. Allow it in the address bar and try again.':e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No camera found. Check the USB cable, or close the camera maker\u2019s software if it is open.':e.name==='NotReadableError'?'The camera is busy. Close other software using it and try again.':'Could not open the camera.');return}
  live.v.srcObject=live.stream;try{await live.v.play()}catch(_){}
  await new Promise(res=>{if(live.v.videoWidth)res();else live.v.onloadedmetadata=()=>res()});
- live.on=true;live.frz=null;$('#camFrz').textContent='Freeze';$('#cam').hidden=false;$('.tip').hidden=true;$('#camB').classList.add('pri');
+ live.on=true;live.hold=false;live.frz=null;$('#camFrz').textContent='Freeze';$('#cam').hidden=false;$('.tip').hidden=true;$('#camB').classList.add('pri');
  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'),id=live.stream.getVideoTracks()[0].getSettings().deviceId;$('#camSel').innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Camera '+(i+1))}</option>`).join('');if(id)$('#camSel').value=id}catch(_){}
  camObjOpts();setTool('pan');draft=null;fitLive();cancelAnimationFrame(live.raf);tick();setTL();
 }
-function camStop(keepView,restart){
+function camStop(keepView,restart){live.hold=false;
  if(live.stream)for(const t of live.stream.getTracks())t.stop();live.stream=null;cancelAnimationFrame(live.raf);clearInterval(live.tl);live.tl=0;
  if(restart)return;
  const was=live.on;live.on=false;live.frz=null;$('#cam').hidden=true;$('.tip').hidden=false;$('#camB').classList.remove('pri');$('#camTL').value='0';$('#camRec').hidden=true;
@@ -985,10 +1043,15 @@ function camStop(keepView,restart){
 function frame(){const w=live.v.videoWidth,h=live.v.videoHeight,c=mk(w,h);c.getContext('2d').drawImage(live.frz||live.v,0,0,w,h);return c}
 function camSnap(){if(!live.on||!live.v.videoWidth)return;const c=frame(),d=new Date(),p=n=>String(n).padStart(2,'0'),o=$('#camObj').value,
  im=addImage(c,`${lang==='fr'?'Capture':'Snap'} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`,o==='custom'?{calIdx:OBJ.length-1,cal:lastCustom}:{calIdx:+o});
- live.n++;renderGal();const g=$('#gal');g.scrollLeft=g.scrollWidth;viewer.animate&&viewer.animate([{opacity:.4},{opacity:1}],{duration:180});}
+ try{im.camLabel=live.stream.getVideoTracks()[0].label||'USB camera'}catch(_){im.camLabel='USB camera'}
+ if(mode==='diff'&&ds.cur)ensureField(im);
+ live.n++;renderGal();const g=$('#gal');g.scrollLeft=g.scrollWidth;viewer.animate&&viewer.animate([{opacity:.4},{opacity:1}],{duration:180});return im}
+function updCamBar(){const h=!!live.hold;$('#camBack').hidden=!h;for(const id of ['#camFrz','#camSnap','#camRes','#camTL'])$(id).hidden=h}
+function goLive(){live.hold=false;live.frz=null;$('#camFrz').textContent='Freeze';updCamBar();fitLive();renderGal()}
+$('#camBack').addEventListener('click',goLive);
 function setTL(){clearInterval(live.tl);live.tl=0;const s=+$('#camTL').value;$('#camRec').hidden=!s;if(s){$('#camRec').textContent='● every '+(s<60?s+' s':s/60+' min');live.tl=setInterval(camSnap,s*1000)}}
 $('#camB').addEventListener('click',()=>live.on?camStop():camStart());
-$('#camX').addEventListener('click',()=>camStop());
+$('#camX').addEventListener('click',()=>{camStop();updCamBar()});
 $('#camSnap').addEventListener('click',camSnap);
 $('#camFrz').addEventListener('click',()=>{live.frz=live.frz?null:frame();$('#camFrz').textContent=live.frz?'Live':'Freeze'});
 $('#camSel').addEventListener('change',e=>camStart(e.target.value));
@@ -996,6 +1059,141 @@ $('#camRes').addEventListener('change',()=>camStart($('#camSel').value||undefine
 $('#camTL').addEventListener('change',setTL);
 $('#camObj').addEventListener('change',()=>draw());
 window.addEventListener('pagehide',()=>camStop(1));
+
+
+/* ---------- white cell differential (formule leucocytaire) ---------- */
+const pend=new Set();
+window.addEventListener('beforeunload',e=>{if(pend.size){e.preventDefault();e.returnValue=''}});
+const ds={cur:null,cls:0,keysOnly:false,resume:null,last:null,tgt:100};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(_){return''}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+/* local store (IndexedDB): stays on this PC */
+let idbP=null;
+function idb(){return idbP||(idbP=new Promise((res,rej)=>{const r=indexedDB.open('labscan',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('sessions'))d.createObjectStore('sessions',{keyPath:'id'});if(!d.objectStoreNames.contains('fields'))d.createObjectStore('fields',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function dbDo(store,mode,fn){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(store,mode),q=fn(tx.objectStore(store));let out;if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})}
+const dbPut=(st,v)=>dbDo(st,'readwrite',o=>o.put(v)).catch(e=>{console.warn(e);toast('Could not save to this PC: '+(e&&e.name||'storage error'))});
+const dbAll=st=>dbDo(st,'readonly',o=>o.getAll()).catch(()=>[]);
+const dbClear=st=>dbDo(st,'readwrite',o=>o.clear()).catch(()=>{});
+const stamp=d=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+function objLabel(im){return im.calIdx===OBJ.length-1?'Custom':OBJ[im.calIdx]?OBJ[im.calIdx][0].replace(' objective','').replace(' (pixels)',''):''}
+function ensureField(im){
+ if(im.field||!ds.cur)return;const s=ds.cur;
+ im.field='F-'+stamp(new Date())+'-'+(uid++);im.diff=s.id;im.fts=new Date().toISOString();im.fmeta={stain:s.stain,operator:s.operator};if(!im.camLabel)im.camLabel='file: '+im.name;
+ s.fields.push(im.field);s.log.push({t:Date.now(),act:'field',fieldId:im.field});schedSess();
+ const pr=new Promise(res=>im.src.toBlob(b=>{im.fblob=b;res(b)},'image/png'));pend.add(pr);pr.then(()=>{pend.delete(pr);saveField(im)});im.fblobP=pr;
+ saveField(im);
+}
+function fieldRec(im){return{id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,points:im.items.filter(x=>x.t==='wbc').map(it=>({x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null}))}}
+async function saveField(im){if(!im.field)return;await dbPut('fields',fieldRec(im));logStats()}
+const fT=new Map();function schedField(im){clearTimeout(fT.get(im.id));fT.set(im.id,setTimeout(()=>saveField(im),250))}
+let sT=0;function schedSess(){clearTimeout(sT);sT=setTimeout(()=>{if(ds.cur)dbPut('sessions',JSON.parse(JSON.stringify(ds.cur)))},250)}
+function tally(s){const c=[0,0,0,0,0,0];if(!s)return c;for(const im of imgs)if(im.diff===s.id)for(const it of im.items)if(it.t==='wbc'&&c[it.k]!=null)c[it.k]++;for(const b of s.blind)c[b.cls]++;return c}
+const classified=c=>c[0]+c[1]+c[2]+c[3]+c[4];
+function wbcClick(p){
+ const im=I();if(!ds.cur){toast('Start a differential in the Analyze tab first');return}
+ if(p[0]<0||p[1]<0||p[0]>im.w||p[1]>im.h)return;
+ const tol=14/view.s;let hit=null,bd=tol;for(const it of im.items)if(it.t==='wbc'){const d=dist(p,it.p[0]);if(d<bd){bd=d;hit=it}}
+ ensureField(im);const s=ds.cur,L={t:Date.now(),fieldId:im.field};
+ if(hit){snap();if(hit.k===ds.cls){im.items=im.items.filter(x=>x!==hit);s.log.push({...L,act:'remove',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[hit.k].id})}else{s.log.push({...L,act:'relabel',x:+hit.p[0][0].toFixed(1),y:+hit.p[0][1].toFixed(1),cls:DIFF[ds.cls].id,prev:DIFF[hit.k].id});hit.k=ds.cls}}
+ else{const c=tally(s);if(ds.cls<5&&classified(c)>=s.target){toast(`Target of ${s.target} cells reached. Finish, or relabel existing marks.`);return}
+  snap();im.items.push({id:uid++,t:'wbc',p:[[p[0],p[1]]],k:ds.cls});s.log.push({...L,act:'add',x:+p[0].toFixed(1),y:+p[1].toFixed(1),cls:DIFF[ds.cls].id});
+  if(ds.cls<5&&classified(c)+1===s.target)toast(`Target reached: ${s.target} cells. Review, then finish.`)}
+ schedSess();changed();
+}
+function blindAdd(c){const s=ds.cur;if(!s)return;const t=tally(s);if(c<5&&classified(t)>=s.target){toast(`Target of ${s.target} cells reached. Finish, or relabel existing marks.`);return}
+ const im=I(),fid=im&&im.diff===s.id?im.field:null;s.blind.push({cls:c,fieldId:fid,t:Date.now()});s.log.push({t:Date.now(),act:'tally',cls:DIFF[c].id,fieldId:fid});
+ if(c<5&&classified(t)+1===s.target)toast(`Target reached: ${s.target} cells. Review, then finish.`);schedSess();renderDiff()}
+function nextField(){
+ if(!live.on){toast('Open the live camera to snap fields, or open smear images and click the cells');return}
+ if(live.hold){goLive();return}
+ const im=camSnap();if(!im)return;select(imgs.indexOf(im),true);setTool('wbc');
+}
+function startDiff(){
+ const cs=$('#dfCase').value.trim(),op=$('#dfOp').value.trim();
+ if(!cs){toast('Enter the case code');$('#dfCase').focus();return}if(!op){toast('Enter the operator who validates the result');$('#dfOp').focus();return}
+ lsSet('ls-op',op);lsSet('ls-stain',$('#dfStain').value);
+ const now=new Date();ds.cur={id:'S-'+stamp(now),case:cs,operator:op,stain:$('#dfStain').value,target:ds.tgt,wbc:parseFloat($('#dfWbc').value)||null,status:'open',started:now.toISOString(),finished:null,fields:[],blind:[],log:[{t:Date.now(),act:'start'}]};
+ ds.cls=0;ds.resume=null;ds.last=null;$('#dfCase').value='';$('#dfWbc').value='';
+ const im=I();if(im&&!live.on&&!im.sample)ensureField(im);
+ schedSess();setTool('wbc');renderDiff();
+ toast(live.on?'Counting started. Space or the foot pedal snaps a field.':'Counting started. Open the live camera, or click cells on a smear image.');
+}
+function closeSess(status){const s=ds.cur;if(!s)return;s.status=status;s.finished=new Date().toISOString();s.log.push({t:Date.now(),act:status});
+ for(const im of imgs)if(im.diff===s.id&&im.field)saveField(im);dbPut('sessions',JSON.parse(JSON.stringify(s)));ds.cur=null;if(tool==='wbc')setTool('pan');if(live.on&&live.hold)goLive();return s}
+function finishDiff(){const s=ds.cur;if(!s)return;const c=tally(s);if(!classified(c)){toast('No cells counted yet');return}
+ const snap_=JSON.parse(JSON.stringify(s));snap_.counts=c;snap_.objective=(()=>{const im=imgs.find(x=>x.diff===s.id);return im?objLabel(im):''})();snap_.nFields=s.fields.length;
+ closeSess('done');ds.last=snap_;renderDiff();logStats();openDiffReport(snap_)}
+const armed=new Map();function confirmClick(btn,label,fn){if(armed.get(btn)){clearTimeout(armed.get(btn).t);armed.delete(btn);btn.textContent=label;fn();return}const old=btn.textContent;btn.textContent='Click again to confirm';armed.set(btn,{t:setTimeout(()=>{armed.delete(btn);btn.textContent=old},4000)})}
+function renderDiff(){
+ if(mode!=='diff')return;const s=ds.cur;
+ $('#dfStart').hidden=!!s;$('#dfRun').hidden=!s;
+ $('#dfResume').hidden=!(ds.resume&&!s);if(ds.resume&&!s){const r=ds.resume;$('#dfResT').textContent=`Unfinished count ${r.case} · ${r.operator} · started ${new Date(r.started).toLocaleString()}`}
+ $('#dfDone').hidden=!(ds.last&&!s);if(ds.last&&!s)$('#dfDoneT').textContent=`Last result: ${ds.last.case} · n = ${classified(ds.last.counts)} · validated by ${ds.last.operator}`;
+ if(!s)return;
+ const c=tally(s),n=classified(c);
+ $('#dfHd').textContent=s.case;$('#dfSub').textContent=`${s.operator} · ${s.stain} · ${s.fields.length} fields`;
+ $('#dfN').textContent=`${n} / ${s.target}`;$('#dfBar').style.width=Math.min(100,n/s.target*100)+'%';$('#dfProg').classList.toggle('full',n>=s.target);
+ $('#dfChips').innerHTML=DIFF.map((d,k)=>{const pc=k<5&&n?(c[k]/n*100).toFixed(1)+'%':'';const ab=k<5&&n&&s.wbc?(c[k]/n*s.wbc).toFixed(2)+' ×10³/µL':'';return`<button data-k="${k}" class="${k===ds.cls&&!ds.keysOnly?'on':''}"><kbd>${k===5?0:k+1}</kbd><span class="dot" style="background:${d.c}"></span><span class="nm">${esc(d.n)}</span><span class="ct"><b>${c[k]}</b>${pc?'<small>'+pc+'</small>':''}${ab?'<small>'+ab+'</small>':''}</span></button>`}).join('');
+ for(const b of $$('#dfMode button'))b.classList.toggle('on',(b.dataset.v==='keys')===ds.keysOnly);
+ $('#dfHint').textContent=ds.keysOnly?'Keys only: each key press adds one cell to the tally, without a position. Positions make far better training data.':live.on?(live.hold?'Press 1–5 or 0, click each white cell, then Space for the next field.':'Centre a field, then press Space or the foot pedal to snap it.'):'Click each white cell on the image. Open the live camera to snap fields with Space.';
+ $('#dfNext').textContent=live.on&&live.hold?'Next field (Space)':'Snap field (Space)';$('#dfNext').disabled=!live.on;
+}
+$('#dfTgt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ds.tgt=+b.dataset.v;for(const x of $('#dfTgt').children)x.classList.toggle('on',x===b)});
+$('#dfGo').addEventListener('click',startDiff);
+$('#dfChips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;if(ds.keysOnly)blindAdd(k);else{ds.cls=k;if(tool!=='wbc')setTool('wbc');renderDiff()}});
+$('#dfMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ds.keysOnly=b.dataset.v==='keys';renderDiff()});
+$('#dfNext').addEventListener('click',nextField);
+$('#dfUndo').addEventListener('click',()=>{const s=ds.cur;if(!s)return;if(ds.keysOnly&&s.blind.length){const b=s.blind.pop();s.log.push({t:Date.now(),act:'untally',cls:DIFF[b.cls].id});schedSess();renderDiff()}else undo()});
+$('#dfFin').addEventListener('click',finishDiff);
+$('#dfCan').addEventListener('click',e=>confirmClick(e.currentTarget,'Cancel this count',()=>{closeSess('cancelled');renderDiff();logStats();toast('Count cancelled. Its labelled fields stay in the training log.')}));
+$('#dfResB').addEventListener('click',resumeDiff);
+$('#dfDisB').addEventListener('click',e=>confirmClick(e.currentTarget,'Discard',async()=>{const r=ds.resume;r.status='cancelled';r.log.push({t:Date.now(),act:'cancelled'});await dbPut('sessions',r);ds.resume=null;renderDiff()}));
+$('#dfDoneB').addEventListener('click',()=>ds.last&&openDiffReport(ds.last));
+$('#dfOp').value=lsGet('ls-op');if(lsGet('ls-stain'))$('#dfStain').value=lsGet('ls-stain');$('#dfLab').value=lsGet('ls-lab');
+async function resumeDiff(){const s=ds.resume;if(!s)return;const fs=(await dbAll('fields')).filter(f=>f.sessionId===s.id).sort((a,b)=>a.timestamp<b.timestamp?-1:1);let last=null;
+ for(const f of fs){if(!f.blob)continue;try{const bm=await createImageBitmap(f.blob),c=mk(f.w,f.h);c.getContext('2d').drawImage(bm,0,0);const ci=OBJ.findIndex(o=>o[0].replace(' objective','').replace(' (pixels)','')===f.objective);const im=addImage(c,f.imageName,{calIdx:ci>=0?ci:OBJ.length-1,cal:f.cal||0});
+  Object.assign(im,{field:f.id,diff:s.id,fblob:f.blob,fts:f.timestamp,camLabel:f.cameraLabel,fmeta:{stain:f.stain,operator:f.operator}});im.items=f.points.map(q=>({id:uid++,t:'wbc',p:[[q.x,q.y]],k:Math.max(0,DIFF.findIndex(d=>d.id===q.cls))}));last=im}catch(_){}}
+ ds.cur=s;ds.resume=null;s.log.push({t:Date.now(),act:'resume'});schedSess();if(last)select(imgs.indexOf(last));setTool('wbc');renderDiff();renderGal();toast(`Resumed ${s.case}: ${classified(tally(s))} cells counted`)}
+/* report */
+function diffReportHTML(r){
+ const c=r.counts,n=classified(c),d=new Date(r.finished||Date.now());
+ const rows=DIFF.slice(0,5).map((x,k)=>`<tr><td>${esc(x.n)}</td><td>${c[k]}</td><td>${n?(c[k]/n*100).toFixed(1):'0.0'} %</td>${r.wbc?`<td>${(c[k]/n*r.wbc).toFixed(2)}</td>`:''}</tr>`).join('');
+ const css=`.rep{font:14px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#121418;background:#fff;max-width:760px;margin:0 auto;padding:36px 40px}.rep h1{font-size:26px;margin:0}.rep .meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 20px;border-top:3px solid #121418;border-bottom:1px solid #e3e5e9;padding:10px 0;margin:14px 0;font-size:13px}.rep .meta b{display:block;font-size:11.5px;color:#5d636e;font-weight:600}.rep table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 4px;font-variant-numeric:tabular-nums}.rep th,.rep td{text-align:left;padding:8px 10px;border-bottom:1px solid #e3e5e9}.rep th{background:#f3f4f6;font-size:12.5px}.rep td:not(:first-child),.rep th:not(:first-child){text-align:right}.rep tfoot td{font-weight:700;border-top:2px solid #121418}.rep .val{margin:18px 0 6px;font-weight:700;font-size:15px}.rep .mut{color:#5d636e;font-size:12.5px}@media(max-width:600px){.rep{padding:20px 16px}}`;
+ const inner=`<div class="rep"><h1>White cell differential</h1><div class="meta"><span><b>Case code</b>${esc(r.case)}</span><span><b>Date</b>${esc(d.toLocaleString())}</span><span><b>Operator</b>${esc(r.operator)}</span><span><b>Stain</b>${esc(r.stain)}</span><span><b>Objective</b>${esc(r.objective||'—')}</span><span><b>Fields examined</b>${r.nFields}</span>${r.wbc?`<span><b>WBC count</b>${r.wbc} ×10³/µL</span>`:''}</div>
+<table><thead><tr><th>Cell type</th><th>Count</th><th>Percent</th>${r.wbc?'<th>Absolute ×10³/µL</th>':''}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td>${n}</td><td>100 %</td>${r.wbc?`<td>${r.wbc.toFixed(2)}</td>`:''}</tr></tfoot></table>
+${c[5]?`<p class="mut">Cells not classified (can’t tell): ${c[5]}, excluded from the percentages.</p>`:''}
+<p class="val">White cell differential — manual count, n = ${n} — validated by ${esc(r.operator)}</p>
+<p class="mut">Counting assistance. The cells were counted and the result validated by the operator named above. This is not a diagnosis.</p></div>`;
+ return{css,inner};
+}
+function openDiffReport(r){let{css,inner}=diffReportHTML(r);if(lang==='fr'){const t=document.createElement('div');t.innerHTML=inner;walkTr(t);inner=t.innerHTML}
+ openModal('White cell differential',`<div class="row" style="margin-bottom:12px"><button class="btn pri" id="drSave">Save report (HTML)</button></div><div class="prev"><div id="drPrev"></div></div>`);
+ const h=$('#drPrev');h.attachShadow({mode:'open'}).innerHTML=`<style>${css}</style>${inner}`;
+ $('#drSave').addEventListener('click',()=>save(`differential_${r.case.replace(/[^\w\-]+/g,'_')}.html`,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.case)}</title><style>body{margin:0;background:#e9ebee}${css}</style></head><body>${inner}</body></html>`))}
+/* training log: stats, export (zip), delete */
+async function logStats(){const fs=await dbAll('fields');const n=fs.reduce((a,f)=>a+f.points.length,0);$('#dfLogN').textContent=`${fs.length} fields · ${n} labelled cells`;$('#dfExp').disabled=!(fs.length&&$('#dfCons').checked&&$('#dfLab').value.trim()&&$('#dfRef').value.trim())}
+for(const id of ['#dfCons','#dfLab','#dfRef'])$(id).addEventListener('input',()=>{lsSet('ls-lab',$('#dfLab').value);logStats()});
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),d=f.data,crc=crc32(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);parts.push(h.buffer,nm,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);cen.push(c.buffer,nm);
+  off+=30+nm.length+d.length}
+ const cs=cen.reduce((a,b)=>a+b.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+$('#dfExp').addEventListener('click',async()=>{
+ if(pend.size){toast('Saving images, one moment…');await Promise.all([...pend])}
+ const fs=(await dbAll('fields')).filter(f=>f.blob),ss=await dbAll('sessions');if(!fs.length)return;
+ const enc=new TextEncoder(),files=[],now=new Date();
+ const manifest={app:'LabScan',schema:1,exportedAt:now.toISOString(),lab:$('#dfLab').value.trim(),consent:true,consentRef:$('#dfRef').value.trim(),legalBasis:'Written consent of the lab (Algeria, Law 18-07); no patient identifiers; case codes not exported',classes:DIFF.map(d=>d.id),
+  fields:fs.map(f=>({fieldId:f.id,sessionId:f.sessionId,imageFullRes:`images/${f.id}.png`,width:f.w,height:f.h,cal:f.cal,objective:f.objective,stain:f.stain,cameraLabel:f.cameraLabel,operator:f.operator,timestamp:f.timestamp,points:f.points,consent:true})),
+  sessions:ss.map(s=>({sessionId:s.id,operator:s.operator,stain:s.stain,target:s.target,status:s.status,started:s.started,finished:s.finished,fields:s.fields,keysOnlyTally:s.blind.map(b=>({cls:DIFF[b.cls].id,fieldId:b.fieldId,t:b.t})),log:s.log}))};
+ files.push({name:'manifest.json',data:enc.encode(JSON.stringify(manifest,null,1))});
+ for(const f of fs)files.push({name:`images/${f.id}.png`,data:new Uint8Array(await f.blob.arrayBuffer())});
+ save(`labscan_dataset_${stamp(now)}.zip`,zipStore(files));
+});
+$('#dfClr').addEventListener('click',e=>confirmClick(e.currentTarget,'Delete log',async()=>{if(ds.cur){toast('Finish or cancel the current count first');return}await dbClear('fields');await dbClear('sessions');for(const im of imgs){delete im.field;delete im.diff}ds.last=null;ds.resume=null;logStats();renderDiff();toast('Training log deleted from this PC')}));
+(async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open').sort((a,b)=>a.started<b.started?1:-1);if(open.length){ds.resume=open[0];renderDiff()}logStats()})();
 
 /* ---------- language (EN / FR) ---------- */
 const FR={
@@ -1020,7 +1218,14 @@ const FR={
 'Total cells':'Cellules totales','Density':'Densité','Viability':'Viabilité','Live cells / mL':'Cellules vivantes / mL','Total cells / mL':'Cellules totales / mL','Covered area':'Aire couverte','Field area':'Aire du champ','Cells counted':'Cellules comptées','Transfection efficiency':'Efficacité de transfection',
 'live':'vivantes','dead':'mortes','transfected':'transfectées','not transfected':'non transfectées',
 'Histogram':'Histogramme','RGB':'RVB','grey':'gris','Min / Max':'Min / Max','Best fit':'Ajustement optimal','Black':'Noir','White':'Blanc','Gamma':'Gamma','Adjust':'Réglages','Brightness':'Luminosité','Contrast':'Contraste','Saturation':'Saturation','Sharpness':'Netteté','Invert':'Inverser','Over-exposure indicator':'Indicateur de surexposition','Reset image':'Réinitialiser l\u2019image','Image comparison':'Comparaison d\u2019images','Compare with':'Comparer avec','None':'Aucune','Split':'Séparation','Image info':'Infos image','Size':'Taille','File':'Fichier','Field of view':'Champ de vue','Added':'Ajoutée','Generated sample':'Échantillon généré','Created here':'Créée ici',
-'Close':'Fermer','Search by name':'Rechercher par nom','Search files':'Rechercher des fichiers','Sort':'Trier','Newest first':'Plus récentes','Oldest first':'Plus anciennes','Name A–Z':'Nom A–Z','Name Z–A':'Nom Z–A','List':'Liste','Grid':'Grille','Add images':'Ajouter des images','Open':'Ouvrir','Rename':'Renommer','Save':'Enregistrer','Cancel':'Annuler','Keep':'Garder','Delete this image?':'Supprimer cette image ?','No images match.':'Aucune image ne correspond.','sample':'échantillon','created':'créée',
+'Close':'Fermer','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
+'Neutrophil':'Neutrophile','Lymphocyte':'Lymphocyte','Monocyte':'Monocyte','Eosinophil':'Éosinophile','Basophil':'Basophile','Can’t tell':'Indéterminée',
+'Training log':'Journal d’apprentissage','Stays on this PC. Every field keeps its full-resolution image and each labelled cell, ready to train and check the classifier later.':'Reste sur ce PC. Chaque champ garde son image pleine résolution et chaque cellule étiquetée, pour entraîner et vérifier le classifieur plus tard.','Lab name':'Nom du laboratoire','Consent reference':'Référence du consentement','Signed agreement no.':'N° de convention signée','The lab has given written consent to export these images (Law 18-07)':'Le laboratoire a donné son consentement écrit à l’export de ces images (loi 18-07)','Export dataset (.zip)':'Exporter le jeu de données (.zip)','Delete log':'Supprimer le journal',
+'Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.':'Formule leucocytaire manuelle. Capturez un champ (Espace ou pédale), appuyez sur 1–5 pour le type (0 = indéterminée), cliquez chaque leucocyte, puis Espace pour le champ suivant.',
+'Press 1–5 (0 = can’t tell) to pick the type, then click each white cell. Click a mark again to relabel it, or with the same type to remove it':'Appuyez sur 1–5 (0 = indéterminée) pour le type, puis cliquez chaque leucocyte. Recliquez une marque pour la reclasser, ou avec le même type pour la retirer',
+'Keys only: each key press adds one cell to the tally, without a position. Positions make far better training data.':'Touches seules : chaque appui ajoute une cellule au compte, sans position. Les positions donnent de bien meilleures données d’apprentissage.','Press 1–5 or 0, click each white cell, then Space for the next field.':'Appuyez sur 1–5 ou 0, cliquez chaque leucocyte, puis Espace pour le champ suivant.','Centre a field, then press Space or the foot pedal to snap it.':'Centrez un champ, puis Espace ou la pédale pour le capturer.','Click each white cell on the image. Open the live camera to snap fields with Space.':'Cliquez chaque leucocyte sur l’image. Ouvrez la caméra en direct pour capturer des champs avec Espace.',
+'Start a differential in the Analyze tab first':'Commencez d’abord une formule dans l’onglet Analyser','Open the live camera to snap fields, or open smear images and click the cells':'Ouvrez la caméra pour capturer des champs, ou ouvrez des images de frottis et cliquez les cellules','Enter the case code':'Saisissez le code dossier','Enter the operator who validates the result':'Saisissez l’opérateur qui valide le résultat','Counting started. Space or the foot pedal snaps a field.':'Comptage commencé. Espace ou la pédale capture un champ.','Counting started. Open the live camera, or click cells on a smear image.':'Comptage commencé. Ouvrez la caméra, ou cliquez les cellules sur une image de frottis.','No cells counted yet':'Aucune cellule comptée','Count cancelled. Its labelled fields stay in the training log.':'Comptage annulé. Ses champs étiquetés restent dans le journal.','Finish or cancel the current count first':'Terminez ou annulez d’abord le comptage en cours','Training log deleted from this PC':'Journal supprimé de ce PC','Saving images, one moment…':'Enregistrement des images, un instant…',
+'Cell type':'Type cellulaire','Count':'Nombre','Percent':'Pourcentage','Absolute ×10³/µL':'Absolu ×10³/µL','Total':'Total','Fields examined':'Champs examinés','WBC count':'Leucocytes','Counting assistance. The cells were counted and the result validated by the operator named above. This is not a diagnosis.':'Aide au comptage. Les cellules ont été comptées et le résultat validé par l’opérateur ci-dessus. Ceci n’est pas un diagnostic.','Search by name':'Rechercher par nom','Search files':'Rechercher des fichiers','Sort':'Trier','Newest first':'Plus récentes','Oldest first':'Plus anciennes','Name A–Z':'Nom A–Z','Name Z–A':'Nom Z–A','List':'Liste','Grid':'Grille','Add images':'Ajouter des images','Open':'Ouvrir','Rename':'Renommer','Save':'Enregistrer','Cancel':'Annuler','Keep':'Garder','Delete this image?':'Supprimer cette image ?','No images match.':'Aucune image ne correspond.','sample':'échantillon','created':'créée',
 'Combine images':'Combiner des images','Fast panorama':'Panorama rapide','Extended depth of field':'Profondeur de champ étendue','Multichannel':'Multicanal','Stitch panorama':'Assembler le panorama','Build EDF image':'Créer l\u2019image EDF','Merge channels':'Fusionner les canaux','Add demo tiles':'Ajouter des tuiles de démo','Add demo focus stack':'Ajouter une pile de mise au point de démo','Pick demo channels':'Choisir les canaux de démo',
 'Stitches overlapping fields into one large image. Pick tiles in capture order; each should overlap the one before by 20 to 50%.':'Assemble des champs qui se chevauchent en une grande image. Choisissez les tuiles dans l\u2019ordre de capture ; chacune doit chevaucher la précédente de 20 à 50 %.',
 'Merges a focus stack of the same field into one image that is sharp everywhere. Pick images taken at different focus planes.':'Fusionne une pile de mise au point du même champ en une image nette partout. Choisissez des images prises à différents plans focaux.',
@@ -1035,6 +1240,15 @@ const FR={
 for(const[k,v]of Object.entries(FR))if(/^\d+× objective$/.test(k))FR[k]=v;
 const FRX=[
  [/^(\d+×) objective$/,a=>'Objectif '+a],
+ [/^White cell differential — manual count, n = (\d+) — validated by (.+)$/,(a,b)=>`Formule leucocytaire — comptage manuel, n = ${a} — validé par ${b}`],
+ [/^(\d+) fields$/,a=>a+' champs'],[/^(\d+) fields · (\d+) labelled cells$/,(a,b)=>`${a} champs · ${b} cellules étiquetées`],
+ [/^Target of (\d+) cells reached\. Finish, or relabel existing marks\.$/,a=>`Objectif de ${a} cellules atteint. Terminez, ou reclassez les marques.`],
+ [/^Target reached: (\d+) cells\. Review, then finish\.$/,a=>`Objectif atteint : ${a} cellules. Vérifiez, puis terminez.`],
+ [/^Cells not classified \(can’t tell\): (\d+), excluded from the percentages\.$/,a=>`Cellules non classées (indéterminées) : ${a}, exclues des pourcentages.`],
+ [/^Unfinished count (.+) · started (.+)$/,(a,b)=>`Comptage inachevé ${a} · commencé le ${b}`],
+ [/^Last result: (.+) · n = (\d+) · validated by (.+)$/,(a,b,c)=>`Dernier résultat : ${a} · n = ${b} · validé par ${c}`],
+ [/^Resumed (.+): (\d+) cells counted$/,(a,b)=>`${a} repris : ${b} cellules comptées`],
+ [/^Could not save to this PC: (.+)$/,a=>'Enregistrement impossible sur ce PC : '+a],
  [/^Class ([A-D])(?: \((.+)\))?$/,(a,b)=>'Classe '+a+(b?' ('+tk(b)+')':'')],
  [/^Mean area \(n=(\d+)\)$/,a=>`Aire moyenne (n=${a})`],[/^Mean length \(n=(\d+)\)$/,a=>`Longueur moyenne (n=${a})`],
  [/^(\d+) items$/,a=>a+' éléments'],[/^(\d+) marks$/,a=>a+' marques'],[/^(\d+) segments$/,a=>a+' segments'],[/^(\d+) snapped$/,a=>a+' capturées'],[/^(\d+) measurements$/,a=>a+' mesures'],[/^(\d+) counted$/,a=>a+' comptées'],
