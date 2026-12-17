@@ -1044,10 +1044,10 @@ function frame(){const w=live.v.videoWidth,h=live.v.videoHeight,c=mk(w,h);c.getC
 function camSnap(){if(!live.on||!live.v.videoWidth)return;const c=frame(),d=new Date(),p=n=>String(n).padStart(2,'0'),o=$('#camObj').value,
  im=addImage(c,`${lang==='fr'?'Capture':'Snap'} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`,o==='custom'?{calIdx:OBJ.length-1,cal:lastCustom}:{calIdx:+o});
  try{im.camLabel=live.stream.getVideoTracks()[0].label||'USB camera'}catch(_){im.camLabel='USB camera'}
- if(mode==='diff'&&ds.cur)ensureField(im);
+ if(mode==='diff'&&ds.cur){ensureField(im);setTimeout(renderDiff,0)}
  live.n++;renderGal();const g=$('#gal');g.scrollLeft=g.scrollWidth;viewer.animate&&viewer.animate([{opacity:.4},{opacity:1}],{duration:180});return im}
 function updCamBar(){const h=!!live.hold;$('#camBack').hidden=!h;for(const id of ['#camFrz','#camSnap','#camRes','#camTL'])$(id).hidden=h}
-function goLive(){live.hold=false;live.frz=null;$('#camFrz').textContent='Freeze';updCamBar();fitLive();renderGal()}
+function goLive(){live.hold=false;live.frz=null;$('#camFrz').textContent='Freeze';updCamBar();fitLive();renderGal();if(mode==='diff')renderDiff()}
 $('#camBack').addEventListener('click',goLive);
 function setTL(){clearInterval(live.tl);live.tl=0;const s=+$('#camTL').value;$('#camRec').hidden=!s;if(s){$('#camRec').textContent='● every '+(s<60?s+' s':s/60+' min');live.tl=setInterval(camSnap,s*1000)}}
 $('#camB').addEventListener('click',()=>live.on?camStop():camStart());
@@ -1105,7 +1105,7 @@ function blindAdd(c){const s=ds.cur;if(!s)return;const t=tally(s);if(c<5&&classi
 function nextField(){
  if(!live.on){toast('Open the live camera to snap fields, or open smear images and click the cells');return}
  if(live.hold){goLive();return}
- const im=camSnap();if(!im)return;select(imgs.indexOf(im),true);setTool('wbc');
+ const im=camSnap();if(!im)return;select(imgs.indexOf(im),true);setTool('wbc');renderDiff();
 }
 function startDiff(){
  const cs=$('#dfCase').value.trim(),op=$('#dfOp').value.trim();
@@ -1130,7 +1130,7 @@ function renderDiff(){
  $('#dfDone').hidden=!(ds.last&&!s);if(ds.last&&!s)$('#dfDoneT').textContent=`Last result: ${ds.last.case} · n = ${classified(ds.last.counts)} · validated by ${ds.last.operator}`;
  if(!s)return;
  const c=tally(s),n=classified(c);
- $('#dfHd').textContent=s.case;$('#dfSub').textContent=`${s.operator} · ${s.stain} · ${s.fields.length} fields`;
+ $('#dfHd').textContent=s.case;$('#dfSub').textContent=`${s.operator} · ${s.stain} · ${s.fields.length} field${s.fields.length===1?'':'s'}`;
  $('#dfN').textContent=`${n} / ${s.target}`;$('#dfBar').style.width=Math.min(100,n/s.target*100)+'%';$('#dfProg').classList.toggle('full',n>=s.target);
  $('#dfChips').innerHTML=DIFF.map((d,k)=>{const pc=k<5&&n?(c[k]/n*100).toFixed(1)+'%':'';const ab=k<5&&n&&s.wbc?(c[k]/n*s.wbc).toFixed(2)+' ×10³/µL':'';return`<button data-k="${k}" class="${k===ds.cls&&!ds.keysOnly?'on':''}"><kbd>${k===5?0:k+1}</kbd><span class="dot" style="background:${d.c}"></span><span class="nm">${esc(d.n)}</span><span class="ct"><b>${c[k]}</b>${pc?'<small>'+pc+'</small>':''}${ab?'<small>'+ab+'</small>':''}</span></button>`}).join('');
  for(const b of $$('#dfMode button'))b.classList.toggle('on',(b.dataset.v==='keys')===ds.keysOnly);
@@ -1170,7 +1170,7 @@ function openDiffReport(r){let{css,inner}=diffReportHTML(r);if(lang==='fr'){cons
  const h=$('#drPrev');h.attachShadow({mode:'open'}).innerHTML=`<style>${css}</style>${inner}`;
  $('#drSave').addEventListener('click',()=>save(`differential_${r.case.replace(/[^\w\-]+/g,'_')}.html`,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.case)}</title><style>body{margin:0;background:#e9ebee}${css}</style></head><body>${inner}</body></html>`))}
 /* training log: stats, export (zip), delete */
-async function logStats(){const fs=await dbAll('fields');const n=fs.reduce((a,f)=>a+f.points.length,0);$('#dfLogN').textContent=`${fs.length} fields · ${n} labelled cells`;$('#dfExp').disabled=!(fs.length&&$('#dfCons').checked&&$('#dfLab').value.trim()&&$('#dfRef').value.trim())}
+async function logStats(){const fs=await dbAll('fields');const n=fs.reduce((a,f)=>a+f.points.length,0),u=fs.reduce((a,f)=>a+f.points.filter(q=>q.cls==='cant_tell').length,0);$('#dfLogN').textContent=`${fs.length} field${fs.length===1?'':'s'} · ${n} labelled cells`+(u?` (${u} can’t tell)`:'');$('#dfExp').disabled=!(fs.length&&$('#dfCons').checked&&$('#dfLab').value.trim()&&$('#dfRef').value.trim())}
 for(const id of ['#dfCons','#dfLab','#dfRef'])$(id).addEventListener('input',()=>{lsSet('ls-lab',$('#dfLab').value);logStats()});
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
@@ -1241,7 +1241,7 @@ for(const[k,v]of Object.entries(FR))if(/^\d+× objective$/.test(k))FR[k]=v;
 const FRX=[
  [/^(\d+×) objective$/,a=>'Objectif '+a],
  [/^White cell differential — manual count, n = (\d+) — validated by (.+)$/,(a,b)=>`Formule leucocytaire — comptage manuel, n = ${a} — validé par ${b}`],
- [/^(\d+) fields$/,a=>a+' champs'],[/^(\d+) fields · (\d+) labelled cells$/,(a,b)=>`${a} champs · ${b} cellules étiquetées`],
+ [/^(\d+) fields?$/,a=>a+(a==='1'?' champ':' champs')],[/^(\d+) fields? · (\d+) labelled cells(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],
  [/^Target of (\d+) cells reached\. Finish, or relabel existing marks\.$/,a=>`Objectif de ${a} cellules atteint. Terminez, ou reclassez les marques.`],
  [/^Target reached: (\d+) cells\. Review, then finish\.$/,a=>`Objectif atteint : ${a} cellules. Vérifiez, puis terminez.`],
  [/^Cells not classified \(can’t tell\): (\d+), excluded from the percentages\.$/,a=>`Cellules non classées (indéterminées) : ${a}, exclues des pourcentages.`],
