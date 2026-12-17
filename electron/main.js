@@ -28,7 +28,7 @@ function resolveAppFile(urlStr) {
   let rel = decodeURIComponent(u.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
   const file = path.normalize(path.join(APP_DIR, rel));
-  if (!file.startsWith(APP_DIR)) return null; // no path traversal out of the app folder
+  if (file !== APP_DIR && !file.startsWith(APP_DIR + path.sep)) return null; // no path traversal out of the app folder
   return file;
 }
 

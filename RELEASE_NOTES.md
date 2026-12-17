@@ -1,0 +1,23 @@
+**LabScan** — logiciel d'imagerie pour microscope de laboratoire, hors ligne, en français et en anglais.
+*Microscopy imaging software for the lab, offline, in French and English.*
+
+### Ce que fait LabScan
+- **Caméra en direct** : toute caméra de microscope USB reconnue comme webcam. Capture, figer, accéléré, pédale.
+- **Formule leucocytaire** : touches 1–5 (0 = indéterminée), un clic par leucocyte, objectif 100 ou 200 cellules, rapport avec pourcentages et valeurs absolues, *« validé par »* l'opérateur.
+- Mesures étalonnées (longueur, aire, périmètre, angle), comptage cellulaire, cellule de Neubauer (viabilité), confluence, transfection, panorama, profondeur de champ étendue, multicanal, rapports.
+- Journal d'apprentissage local : chaque champ et chaque cellule étiquetée restent sur le PC du laboratoire. Export uniquement avec le consentement écrit du laboratoire (loi 18-07), sans code dossier.
+
+> **Aide au comptage — pas un dispositif de diagnostic.** Les résultats sont comptés et validés par le technicien.
+
+### Installation
+| Système | Fichier |
+|---|---|
+| Windows 10/11 | `LabScan-…-win-x64.exe` — lancez-le, choisissez le dossier. Pas besoin de droits administrateur. |
+| Ubuntu / Debian / Mint | `LabScan-…-linux-amd64.deb` — `sudo apt install ./LabScan-*.deb` |
+| Tout Linux | `LabScan-…-linux-x86_64.AppImage` — `chmod +x`, puis lancez-le. |
+
+Les installateurs ne sont **pas encore signés**. Windows peut afficher « éditeur inconnu » : cliquez **Informations complémentaires → Exécuter quand même**. Vérifiez le fichier téléchargé avec les sommes SHA256 ci-dessous (`certutil -hashfile <fichier> SHA256` sous Windows, `sha256sum <fichier>` sous Linux).
+
+---
+
+**English.** Live USB camera, white cell differential with per-cell labels and a validated report, calibrated measurements, cell counting, Neubauer viability, confluency, transfection, panorama, EDF, multichannel and reports, fully offline. *Counting assistance, not a diagnostic device.* Installers are unsigned: on Windows click **More info → Run anyway**, and check the file against the SHA256 sums below.

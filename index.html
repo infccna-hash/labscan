@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LabScan</title>
+<meta name="description" content="LabScan — logiciel d'imagerie pour microscope de laboratoire. Microscopy imaging software for the lab.">
+<link rel="icon" href="app/icon-192.png">
+<style>
+@font-face{font-family:'Hanken Grotesk';font-weight:400;src:url(app/fonts/hanken-grotesk-400.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:600;src:url(app/fonts/hanken-grotesk-600.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-weight:700;src:url(app/fonts/hanken-grotesk-700.woff2) format('woff2')}
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#121418;font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:56px max(5vw,16px) 64px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:52px;height:52px;border-radius:12px}
+h1{font-size:44px;line-height:1.05;margin:0;letter-spacing:-.02em}
+.lead{font-size:20px;color:#3b4049;margin:22px 0 32px;max-width:640px}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+a.b{display:block;text-decoration:none;color:#121418;border:1px solid #e3e5e9;border-radius:14px;padding:18px 20px}
+a.b:hover{border-color:#0b57d0}
+a.b.pri{background:#0b57d0;border-color:#0b57d0;color:#fff}
+a.b b{display:block;font-size:18px}
+a.b span{font-size:14px;opacity:.8}
+ul{padding-left:20px;margin:36px 0 0}
+li{margin:6px 0}
+.note{margin-top:28px;font-size:14px;color:#5d636e;border-top:1px solid #e3e5e9;padding-top:18px}
+</style>
+</head>
+<body>
+<main>
+ <div class="brand"><img src="app/icon-192.png" alt=""><h1>LabScan</h1></div>
+ <p class="lead">Logiciel d’imagerie pour microscope de laboratoire : caméra en direct, formule leucocytaire, mesures et rapports. Hors ligne, en français et en anglais.</p>
+ <div class="btns">
+  <a class="b pri" href="https://github.com/infccna-hash/labscan/releases/latest"><b>Télécharger pour Windows</b><span>Windows 10 / 11 · fichier .exe</span></a>
+  <a class="b" href="https://github.com/infccna-hash/labscan/releases/latest"><b>Télécharger pour Linux</b><span>.deb (Ubuntu, Debian) ou AppImage</span></a>
+  <a class="b" href="app/index.html"><b>Ouvrir la version web</b><span>Dans Chrome ou Edge, sans installation</span></a>
+ </div>
+ <ul>
+  <li>Formule leucocytaire : touches 1–5, un clic par leucocyte, rapport « validé par » l’opérateur.</li>
+  <li>Mesures étalonnées, comptage cellulaire, cellule de Neubauer, confluence, panorama.</li>
+  <li>Les images restent sur le PC du laboratoire.</li>
+ </ul>
+ <p class="note">Aide au comptage — pas un dispositif de diagnostic. Installateurs non signés pour l’instant : sous Windows, « Informations complémentaires → Exécuter quand même », et vérifiez la somme SHA256 publiée avec chaque version.<br><span lang="en">Microscopy imaging for the lab: live camera, white cell differential, measurements and reports. Counting assistance, not a diagnostic device.</span></p>
+</main>
+</body>
+</html>
