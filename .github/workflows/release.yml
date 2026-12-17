@@ -76,5 +76,11 @@ jobs:
             cat out/SHA256SUMS.txt
             echo '```'
           } > notes.md
-          gh release create "$TAG" out/*.exe out/*.AppImage out/*.deb out/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --title "LabScan $TAG" --notes-file notes.md
+          FILES="out/*.exe out/*.AppImage out/*.deb out/SHA256SUMS.txt"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Re-run: the release already exists, so replace its files and notes instead of failing.
+            gh release upload "$TAG" $FILES --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" $FILES --target "$GITHUB_SHA" --title "LabScan $TAG" --notes-file notes.md
+          fi
