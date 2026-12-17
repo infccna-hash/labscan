@@ -13,9 +13,12 @@
 <title>LabScan</title>
 <meta name="claude:search" content="A microscopy imaging workbench for the biomedical lab, modelled on lab microscope software. Calibrate by objective, annotate and measure with a dozen tools, adjust levels and gamma on a live histogram, count cells, run hemocytometer viability, confluency and transfection analyses, stitch panoramas, build extended-depth-of-field and multichannel images, manage files and export reports. A dark image viewer with a tool rail, tabbed side panel and gallery strip.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/hanken-grotesk-400.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/hanken-grotesk-500.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/hanken-grotesk-600.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/hanken-grotesk-700.woff2) format('woff2')}
+@font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/hanken-grotesk-800.woff2) format('woff2')}
 :root{color-scheme:light;--bg:#fff;--ink:#121418;--mut:#5d636e;--line:#e3e5e9;--soft:#f3f4f6;--acc:#0b57d0;--accs:#e6eefc;--view:#0e1013;--hi:#ffe600;--bad:#c62828;--ok:#1b7f3b}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -967,6 +970,7 @@ $('#repB').addEventListener('click',()=>{
 /* ---------- export ---------- */
 let dl=null;
 async function save(filename,data){
+ if(window.labscan&&window.labscan.save){try{const buf=data instanceof Blob?await data.arrayBuffer():typeof data==='string'?new TextEncoder().encode(data).buffer:data;const r=await window.labscan.save(filename,buf);if(r&&r.ok)toast((lang==='fr'?'Enregistré : ':'Saved: ')+r.path);else if(r&&r.error)toast(lang==='fr'?'Impossible d\u2019enregistrer le fichier':'Could not save the file')}catch(_){toast('Could not save the file')}return}
  if(!dl){const b=data instanceof Blob?data:new Blob([data],{type:filename.endsWith('.csv')?'text/csv':filename.endsWith('.html')?'text/html':'application/octet-stream'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
  try{await dl.save({filename,data})}catch(err){if(err&&err.code!=='declined')toast(err&&err.code==='host_unavailable'?'Open this page in a browser to save files':'Could not save the file')}
 }
@@ -1170,7 +1174,7 @@ function openDiffReport(r){let{css,inner}=diffReportHTML(r);if(lang==='fr'){cons
  const h=$('#drPrev');h.attachShadow({mode:'open'}).innerHTML=`<style>${css}</style>${inner}`;
  $('#drSave').addEventListener('click',()=>save(`differential_${r.case.replace(/[^\w\-]+/g,'_')}.html`,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.case)}</title><style>body{margin:0;background:#e9ebee}${css}</style></head><body>${inner}</body></html>`))}
 /* training log: stats, export (zip), delete */
-async function logStats(){const fs=await dbAll('fields');const n=fs.reduce((a,f)=>a+f.points.length,0),u=fs.reduce((a,f)=>a+f.points.filter(q=>q.cls==='cant_tell').length,0);$('#dfLogN').textContent=`${fs.length} field${fs.length===1?'':'s'} · ${n} labelled cells`+(u?` (${u} can’t tell)`:'');$('#dfExp').disabled=!(fs.length&&$('#dfCons').checked&&$('#dfLab').value.trim()&&$('#dfRef').value.trim())}
+async function logStats(){const fs=await dbAll('fields');const n=fs.reduce((a,f)=>a+f.points.length,0),u=fs.reduce((a,f)=>a+f.points.filter(q=>q.cls==='cant_tell').length,0);$('#dfLogN').textContent=`${fs.length} field${fs.length===1?'':'s'} · ${n} labelled cell${n===1?'':'s'}`+(u?` (${u} can’t tell)`:'');$('#dfExp').disabled=!(fs.length&&$('#dfCons').checked&&$('#dfLab').value.trim()&&$('#dfRef').value.trim())}
 for(const id of ['#dfCons','#dfLab','#dfRef'])$(id).addEventListener('input',()=>{lsSet('ls-lab',$('#dfLab').value);logStats()});
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
@@ -1241,7 +1245,7 @@ for(const[k,v]of Object.entries(FR))if(/^\d+× objective$/.test(k))FR[k]=v;
 const FRX=[
  [/^(\d+×) objective$/,a=>'Objectif '+a],
  [/^White cell differential — manual count, n = (\d+) — validated by (.+)$/,(a,b)=>`Formule leucocytaire — comptage manuel, n = ${a} — validé par ${b}`],
- [/^(\d+) fields?$/,a=>a+(a==='1'?' champ':' champs')],[/^(\d+) fields? · (\d+) labelled cells(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],
+ [/^(\d+) fields?$/,a=>a+(a==='1'?' champ':' champs')],[/^(\d+) fields? · (\d+) labelled cells?(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],
  [/^Target of (\d+) cells reached\. Finish, or relabel existing marks\.$/,a=>`Objectif de ${a} cellules atteint. Terminez, ou reclassez les marques.`],
  [/^Target reached: (\d+) cells\. Review, then finish\.$/,a=>`Objectif atteint : ${a} cellules. Vérifiez, puis terminez.`],
  [/^Cells not classified \(can’t tell\): (\d+), excluded from the percentages\.$/,a=>`Cellules non classées (indéterminées) : ${a}, exclues des pourcentages.`],

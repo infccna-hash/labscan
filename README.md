@@ -2,13 +2,34 @@
 
 A browser-based microscopy imaging workbench for the biomedical lab, in the spirit of routine-lab imaging software. Everything runs locally in the browser: no server, no install, images never leave the machine.
 
-Built for labs that already own a microscope and a camera but are stuck with poor software: plug the camera into any PC, open LabScan, and work.
+Built for labs that already own a microscope and a camera but are stuck with poor software: install LabScan on the lab PC, plug in the camera, and work. Fully offline, French or English.
 
-**Run it:** enable GitHub Pages (Settings → Pages → Deploy from branch → `main` / root) and open `https://infccna-hash.github.io/labscan/`. The live camera needs that HTTPS address; opening `index.html` as a file works for everything else.
+## Install
 
-**Install it:** in Chrome or Edge, click **Install app** in the header (or the install icon in the address bar). LabScan then opens in its own window and keeps working with no internet connection.
+Download from the [Releases page](https://github.com/infccna-hash/labscan/releases):
 
-**Language:** French or English, switched with the FR / EN button. French is chosen automatically on French- and Arabic-language systems.
+| System | File | How |
+|---|---|---|
+| Windows 10/11 | `LabScan-<version>-win-x64.exe` | Run it, choose the folder, done. Start-menu and desktop shortcuts are created. |
+| Linux (Ubuntu, Debian, Mint) | `LabScan-<version>-linux-amd64.deb` | `sudo apt install ./LabScan-*.deb`, then open LabScan from the menu. |
+| Any Linux | `LabScan-<version>-linux-x86_64.AppImage` | `chmod +x LabScan-*.AppImage` and run it. No install needed. |
+
+The installers are not code-signed yet, so Windows SmartScreen may say "unknown publisher": click **More info → Run anyway**.
+
+What the desktop app adds over the web version: no camera permission prompts, native Save dialogs (default folder `Documents/LabScan`), bundled fonts, one window per PC, and the training log kept in the app's own storage across restarts.
+
+## Build it yourself
+
+```bash
+npm install
+npm start                 # run from source
+npm run dist:linux        # dist/*.AppImage and dist/*.deb
+npm run dist:win          # dist/*.exe (on Windows, or Linux with Wine)
+```
+
+Releases are built automatically by GitHub Actions: push a tag such as `v1.0.0` and the Windows and Linux installers appear on the Releases page a few minutes later. The **Actions → Build installers → Run workflow** button builds them without publishing.
+
+The same app runs in a browser too: `app/` is a static site (serve it over HTTPS for the live camera).
 
 ## White cell differential (formule leucocytaire)
 

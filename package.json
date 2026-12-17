@@ -1,0 +1,67 @@
+{
+  "name": "labscan",
+  "productName": "LabScan",
+  "version": "1.0.0",
+  "description": "Microscopy imaging for the lab: live camera, measurements, white cell differential, cell counting and reports.",
+  "author": {
+    "name": "Yassine Bensmain",
+    "email": "inf.ccna@gmail.com"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "homepage": "https://github.com/infccna-hash/labscan",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "dz.labscan.app",
+    "productName": "LabScan",
+    "copyright": "© 2026 Yassine Bensmain",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "artifactName": "LabScan-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LabScan",
+      "multiLanguageInstaller": true,
+      "installerLanguages": ["fr_FR", "en_US"],
+      "language": "1036"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "category": "Science",
+      "icon": "build/icon.png",
+      "maintainer": "Yassine Bensmain <inf.ccna@gmail.com>",
+      "synopsis": "Microscopy imaging for the lab",
+      "executableName": "labscan"
+    },
+    "deb": {
+      "depends": ["libgtk-3-0", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1", "libsecret-1-0"]
+    },
+    "publish": [{ "provider": "github", "owner": "infccna-hash", "repo": "labscan", "releaseType": "release" }]
+  }
+}

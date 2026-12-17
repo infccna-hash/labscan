@@ -2,8 +2,8 @@
 // The page itself is network-first, so a new deploy shows up on the next load;
 // it falls back to the cached copy when offline. Other files: stale-while-revalidate.
 // Bump CACHE on every release that changes the app shell.
-const CACHE = 'labscan-v3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'labscan-v4';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/hanken-grotesk-400.woff2', './fonts/hanken-grotesk-500.woff2', './fonts/hanken-grotesk-600.woff2', './fonts/hanken-grotesk-700.woff2', './fonts/hanken-grotesk-800.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
