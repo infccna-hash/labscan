@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b57d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
-<title>Lab imaging workbench</title>
+<title>LabScan</title>
 <meta name="claude:search" content="A microscopy imaging workbench for the biomedical lab, modelled on lab microscope software. Calibrate by objective, annotate and measure with a dozen tools, adjust levels and gamma on a live histogram, count cells, run hemocytometer viability, confluency and transfection analyses, stitch panoramas, build extended-depth-of-field and multichannel images, manage files and export reports. A dark image viewer with a tool rail, tabbed side panel and gallery strip.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,6 +112,14 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 .tog input{width:18px;height:18px;accent-color:var(--acc);margin:0}
 .formula{font-size:12.5px;background:var(--soft);border-radius:8px;padding:8px 10px;margin-top:8px;color:var(--mut)}
 .formula b{color:var(--ink)}
+.cam{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(14,16,19,.88);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px}
+.cam select{height:36px;width:auto;max-width:220px;font-size:14px;flex:1 1 140px}
+.cam .btn{height:36px}
+.cam .rec{color:#ff5a52;font-weight:700;font-size:13px;padding:0 4px}
+#mode{display:grid;grid-template-columns:1fr 1fr}
+#mode button{white-space:normal;line-height:1.2}
+.row .btn{white-space:normal;height:auto;min-height:40px;padding:6px 12px;line-height:1.2}
+#zfit{width:auto!important;padding:0 10px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;max-width:90vw}
 .modal{position:fixed;inset:0;background:rgba(10,12,16,.55);z-index:30;display:grid;place-items:center;padding:16px}
 .card{background:#fff;border-radius:14px;width:min(980px,100%);max-height:calc(100% - 8px);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.3)}
@@ -162,9 +174,10 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 
 <div class="app">
 <header>
- <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#0b57d0"/><circle cx="13" cy="13" r="6.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ffe600"/></svg>Lab imaging workbench</h1>
+ <h1><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#0b57d0"/><circle cx="13" cy="13" r="6.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="2" fill="#ffe600"/></svg>LabScan</h1>
  <span class="sp"></span>
  <input type="file" id="file" accept="image/*" multiple hidden>
+ <button class="btn" id="camB"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>Live camera</button>
  <button class="btn" id="filesB">Files</button>
  <button class="btn" id="combB">Combine</button>
  <button class="btn" id="repB">Report</button>
@@ -176,6 +189,8 @@ td.x button:hover{color:var(--bad);background:#fdecec}
    <button data-x="csv">All measurements (CSV)</button>
   </div>
  </div>
+ <button class="btn" id="instB" hidden>Install app</button>
+ <button class="btn" id="langB" aria-label="Language">FR</button>
  <button class="btn pri" id="openB"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>Open images</button>
 </header>
 
@@ -188,6 +203,16 @@ td.x button:hover{color:var(--bad);background:#fdecec}
    <div class="hud"><span class="chip" id="hudCal"></span><span class="chip" id="hudPos">—</span></div>
    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit to view" style="font-size:13px">Fit</button></div>
    <div class="tip"><span id="tipT"></span><button id="tipDone" hidden>Done</button></div>
+   <div class="cam" id="cam" hidden>
+    <select id="camSel" aria-label="Camera"></select>
+    <select id="camRes" aria-label="Resolution"><option value="max">Max resolution</option><option value="1920">1920 × 1080</option><option value="1280">1280 × 720</option></select>
+    <select id="camObj" aria-label="Objective"></select>
+    <select id="camTL" aria-label="Time-lapse"><option value="0">Time-lapse off</option><option value="5">Snap every 5 s</option><option value="30">Snap every 30 s</option><option value="60">Snap every 1 min</option><option value="300">Snap every 5 min</option></select>
+    <span class="rec" id="camRec" hidden></span>
+    <button class="btn sm" id="camFrz">Freeze</button>
+    <button class="btn sm pri" id="camSnap">Snap</button>
+    <button class="btn sm" id="camX">Close camera</button>
+   </div>
    <div class="drop" id="drop" hidden>Drop images to add them</div>
   </div>
   <div class="gal" id="gal"></div>
@@ -415,7 +440,7 @@ function addImage(src,name,o={}){
  imgs.push(im);return im;
 }
 function thumbTo(cnv,im,cover){const g=cnv.getContext('2d'),W=cnv.width,H=cnv.height,r=cover?Math.max(W/im.w,H/im.h):Math.min(W/im.w,H/im.h);g.fillStyle='#0e1013';g.fillRect(0,0,W,H);g.filter=filt(im.adj);g.drawImage(im.disp,(W-im.w*r)/2,(H-im.h*r)/2,im.w*r,im.h*r);g.filter='none'}
-function select(i){if(i<0||i>=imgs.length)return;cur=i;sel=null;draft=null;syncAll();fit();renderGal()}
+function select(i){if(i<0||i>=imgs.length)return;if(live.on)camStop(1);cur=i;sel=null;draft=null;syncAll();fit();renderGal()}
 function loadFiles(files){
  const list=[...files].filter(f=>f.type.startsWith('image/'));if(!list.length){toast('Choose JPEG, PNG or WebP images');return}
  let n=0;const done=()=>{if(++n===list.length)select(imgs.length-1)};
@@ -434,7 +459,7 @@ function changed(){draw();renderTable();renderCounts();renderRes();renderGal()}
 
 /* ---------- view ---------- */
 function resize(){const r=viewer.getBoundingClientRect(),d=dpr();cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));draw()}
-function fit(){const im=I();if(!im)return;const r=viewer.getBoundingClientRect();view.s=Math.min((r.width-40)/im.w,(r.height-40)/im.h);view.x=(r.width-im.w*view.s)/2;view.y=(r.height-im.h*view.s)/2;draw()}
+function fit(){if(live.on){fitLive();return}const im=I();if(!im)return;const r=viewer.getBoundingClientRect();view.s=Math.min((r.width-40)/im.w,(r.height-40)/im.h);view.x=(r.width-im.w*view.s)/2;view.y=(r.height-im.h*view.s)/2;draw()}
 function zoomAt(f,sx,sy){const ns=clamp(view.s*f,.02,40),k=ns/view.s;view.x=sx-(sx-view.x)*k;view.y=sy-(sy-view.y)*k;view.s=ns;draw()}
 function zoomC(f){const r=viewer.getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)}
 function filt(a){return `brightness(${a.b}%) contrast(${a.c}%) saturate(${a.s}%)`+(a.inv?' invert(1)':'')}
@@ -515,6 +540,7 @@ function graticule(g,W,H,im){
 }
 function draw(){
  const d=dpr(),W=cv.width/d,H=cv.height/d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,H);
+ if(live.on){drawLive(W,H);return}
  const im=I();if(!im){$('#hudCal').textContent='No image';return}
  base(ctx,im,view.x,view.y,view.s,true);
  overlay(ctx,im,toScr,view.s,1,W,H,true);
@@ -548,8 +574,9 @@ function finish(){const it=draft;draft=null;if(!it)return;$('#tipT').textContent
  delete it.closed;commit(it);
 }
 cv.addEventListener('pointerdown',e=>{
- const im=I();if(!im)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
+ const im=I();if(!im&&!live.on)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:dist(a,b),s:view.s};if(drag&&drag.draw)draft=null;drag=null;return}
+ if(live.on&&ptrs.size===1){drag={pan:1,x:e.offsetX,y:e.offsetY,vx:view.x,vy:view.y};return}
  const p=toImg(e.offsetX,e.offsetY);
  if(tool==='pan'||e.button===1){const h=e.button===1?null:hit(p);
   if(h!=null){sel=h;renderTable();draw();const it=im.items.find(x=>x.id===h);drag={move:it,start:p,orig:JSON.stringify(it.p),moved:0}}
@@ -568,6 +595,7 @@ cv.addEventListener('pointerdown',e=>{
  draft={t:tool,p:[p,p.slice()]};drag={draw:1};draw();
 });
 cv.addEventListener('pointermove',e=>{
+ if(live.on){if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];zoomAt(pinch.s*dist(a,b)/pinch.d/view.s,(a[0]+b[0])/2,(a[1]+b[1])/2)}else if(drag&&drag.pan){view.x=drag.vx+e.offsetX-drag.x;view.y=drag.vy+e.offsetY-drag.y;draw()}return}
  const im=I();if(!im)return;const p=toImg(e.offsetX,e.offsetY);
  $('#hudPos').textContent=(p[0]>=0&&p[1]>=0&&p[0]<im.w&&p[1]<im.h)?`x ${Math.round(p[0])}  y ${Math.round(p[1])}`+(im.cal>0?`  ·  ${(p[0]*im.cal).toFixed(1)}, ${(p[1]*im.cal).toFixed(1)} µm`:''):'—';
  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);
@@ -585,7 +613,7 @@ function up(e){
  if(drag&&drag.draw&&draft){
   if(dist(toScr(draft.p[0]),toScr(draft.p[1]))>4){
    if(draft.t==='caliper'){draft.p.push(draft.p[1].slice());$('#tipT').textContent='Now click the point to measure from the reference line'}
-   else if(draft.t==='calib'){const k=parseFloat($('#known').value),it=draft;draft=null;if(!(k>0))toast('Enter the known length first');else{const im=I();im.cal=k/dist(it.p[0],it.p[1]);im.calIdx=OBJ.length-1;syncAll();changed();toast('Calibrated at '+im.cal.toFixed(4)+' µm/px')}}
+   else if(draft.t==='calib'){const k=parseFloat($('#known').value),it=draft;draft=null;if(!(k>0))toast('Enter the known length first');else{const im=I();im.cal=k/dist(it.p[0],it.p[1]);im.calIdx=OBJ.length-1;lastCustom=im.cal;syncAll();changed();toast('Calibrated at '+im.cal.toFixed(4)+' µm/px')}}
    else finish();
   }else draft=null;
   draw();
@@ -820,7 +848,7 @@ const CBM={pano:['Fast panorama','Stitches overlapping fields into one large ima
 function renderComb(){
  $('#cbn').textContent=CBM[cb.m][1];$('#cbGo').textContent=CBM[cb.m][2];for(const b of $$('#cbm button'))b.classList.toggle('on',b.dataset.m===cb.m);
  $('#cbDemo').textContent=cb.m==='pano'?'Add demo tiles':cb.m==='edf'?'Add demo focus stack':'Pick demo channels';
- $('#cbl').innerHTML=imgs.map(im=>{const o=cb.pick.indexOf(im.id);return `<label><input type="checkbox" data-id="${im.id}" ${o>=0?'checked':''}><canvas width="128" height="80" data-c="${im.id}"></canvas><span>${esc(im.name)}<br><span class="mt" style="font-size:12px;color:var(--mut)">${im.w} × ${im.h}</span></span>${o>=0?(cb.m==='mc'?`<select data-col="${im.id}" aria-label="Channel colour">${Object.keys(CH).map(k=>`<option ${(cb.cols[im.id]||'Green')===k?'selected':''}>${k}</option>`).join('')}</select>`:`<span class="ord">#${o+1}</span>`):'<span></span>'}</label>`}).join('');
+ $('#cbl').innerHTML=imgs.map(im=>{const o=cb.pick.indexOf(im.id);return `<label><input type="checkbox" data-id="${im.id}" ${o>=0?'checked':''}><canvas width="128" height="80" data-c="${im.id}"></canvas><span>${esc(im.name)}<br><span class="mt" style="font-size:12px;color:var(--mut)">${im.w} × ${im.h}</span></span>${o>=0?(cb.m==='mc'?`<select data-col="${im.id}" aria-label="Channel colour">${Object.keys(CH).map(k=>`<option value="${k}" ${(cb.cols[im.id]||'Green')===k?'selected':''}>${k}</option>`).join('')}</select>`:`<span class="ord">#${o+1}</span>`):'<span></span>'}</label>`}).join('');
  for(const c of $$('#cbl canvas'))thumbTo(c,imgs.find(x=>x.id===+c.dataset.c),1);
 }
 $('#combB').addEventListener('click',()=>{cb.pick=cb.pick.filter(id=>imgs.some(x=>x.id===id));
@@ -862,7 +890,8 @@ function reportHTML(){
  if(rp.tpl==='analysis')body=L.map(im=>`<section class="pg"><h2>${esc(im.name)}</h2><p class="mut">${({count:'Cell count',chamber:'Counting chamber',conf:'Confluency',tf:'Transfection efficiency'})[im.last||'count']} · ${cal(im)}</p>${an(im)||'<p class="mut">No analysis run on this image.</p>'}<img src="${shot(im)}" alt=""></section>`).join('');
  const css=`.rep{font:14px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#121418;background:#fff;max-width:900px;margin:0 auto;padding:36px 40px}.rep h1{font-size:28px;margin:0 0 4px}.rep h2{font-size:18px;margin:24px 0 6px}.rep .mut{color:#5d636e;font-size:13px}.rep .meta{display:flex;flex-wrap:wrap;gap:6px 24px;border-top:3px solid #121418;border-bottom:1px solid #e3e5e9;padding:10px 0;margin:14px 0 8px;font-size:13px}.rep img{width:100%;height:auto;display:block;border-radius:4px;margin:8px 0}.rep table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}.rep th,.rep td{text-align:left;padding:6px 8px;border-bottom:1px solid #e3e5e9}.rep th{background:#f3f4f6}.rep .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rep .g3{grid-template-columns:1fr 1fr 1fr;margin-top:18px}.rep figure{margin:0}.rep figcaption{font-size:12.5px;color:#5d636e}.rep .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0}.rep .kv div{background:#f3f4f6;border-radius:8px;padding:8px 10px}.rep .kv span{display:block;font-size:12px;color:#5d636e}.rep .kv b{font-size:17px}.rep .notes{white-space:pre-wrap;background:#f3f4f6;border-radius:8px;padding:10px 12px}@media print{.rep .pg{break-after:page}}@media(max-width:600px){.rep{padding:20px 16px}.rep .grid,.rep .g3{grid-template-columns:1fr}}`;
  const head=`<div class="rep"><h1>${esc(rp.title||'Microscopy report')}</h1><div class="meta"><span><b>Date</b> ${esc(now.toLocaleString())}</span>${rp.op?`<span><b>Operator</b> ${esc(rp.op)}</span>`:''}${rp.sid?`<span><b>Sample ID</b> ${esc(rp.sid)}</span>`:''}<span><b>Images</b> ${L.length}</span></div>${rp.notes?`<div class="notes">${esc(rp.notes)}</div>`:''}`;
- return{css,inner:head+body+'</div>'};
+ let inner=head+body+'</div>';if(lang==='fr'){const t=document.createElement('div');t.innerHTML=inner;walkTr(t);inner=t.innerHTML}
+ return{css,inner};
 }
 function renderRepPrev(){const host=$('#rprev');if(!host)return;if(!rp.pick.length){host.textContent='Pick at least one image.';return}const r=reportHTML();if(!host.shadowRoot)host.attachShadow({mode:'open'});host.shadowRoot.innerHTML=`<style>${r.css}</style>${r.inner}`}
 $('#repB').addEventListener('click',()=>{
@@ -902,6 +931,8 @@ document.addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
  if(e.target.matches('input,select,textarea'))return;
  const k=e.key.toLowerCase();
+ if(live.on&&(e.key===' '||k==='enter'||k==='f9'||k==='pagedown')){e.preventDefault();camSnap();return}
+ if(live.on&&k==='escape'){camStop();return}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();redo();return}
  if((k==='delete'||k==='backspace')&&sel!=null){e.preventDefault();removeItem(sel);return}
@@ -917,6 +948,133 @@ $('#zin').addEventListener('click',()=>zoomC(1.25));
 $('#zout').addEventListener('click',()=>zoomC(.8));
 $('#zfit').addEventListener('click',fit);
 
+/* ---------- live camera ---------- */
+const live={on:false,stream:null,v:document.createElement('video'),frz:null,raf:0,tl:0,n:0};let lastCustom=0;
+live.v.muted=true;live.v.playsInline=true;
+const liveCal=()=>{const v=$('#camObj').value;return v==='custom'?lastCustom:Math.max(0,OBJ[+v][1])};
+function camObjOpts(){const keep=$('#camObj').value;$('#camObj').innerHTML=OBJ.map((o,i)=>o[1]>=0?`<option value="${i}">${o[0]}</option>`:'').join('')+(lastCustom?`<option value="custom">Custom · ${lastCustom.toFixed(4)} µm/px</option>`:'');$('#camObj').value=keep||String(I()&&I().calIdx<7?I().calIdx:0);if(!$('#camObj').value)$('#camObj').value='0'}
+function fitLive(){const w=live.v.videoWidth,h=live.v.videoHeight;if(!w)return;const r=viewer.getBoundingClientRect(),cb=($('#cam').offsetHeight||56)+16,H=r.height-cb;view.s=Math.min((r.width-24)/w,(H-24)/h);view.x=(r.width-w*view.s)/2;view.y=(H-h*view.s)/2}
+function drawLive(W,H){
+ const src=live.frz||live.v,w=live.v.videoWidth,h=live.v.videoHeight;if(!w)return;
+ ctx.save();ctx.translate(view.x,view.y);ctx.scale(view.s,view.s);ctx.drawImage(src,0,0,w,h);ctx.restore();
+ overlay(ctx,{cal:liveCal(),items:[],w,h},toScr,view.s,1,W,H-($('#cam').offsetHeight||0)-12,false);
+ if($('#grat').checked)graticule(ctx,W,H,{cal:liveCal()});
+ const o=$('#camObj');$('#hudCal').innerHTML=`<b>${live.frz?'FROZEN':'LIVE'}</b> · ${esc(o.options[o.selectedIndex]?o.options[o.selectedIndex].text.replace(' objective',''):'')} · ${w} × ${h}`;
+ $('#hudPos').textContent=live.n?live.n+' snapped':'—';
+}
+function tick(){if(!live.on)return;draw();live.raf=requestAnimationFrame(tick)}
+async function camStart(devId){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(location.protocol==='file:'?'The live camera needs the page served over HTTPS. Open it from the GitHub Pages link instead of the file.':'This browser cannot reach cameras. Use Chrome or Edge.');return}
+ camStop(1,1);
+ const r=$('#camRes').value,v={};if(devId)v.deviceId={exact:devId};
+ if(r==='max'){v.width={ideal:4096};v.height={ideal:3072}}else{v.width={ideal:+r};v.height={ideal:r==='1920'?1080:720}}
+ try{live.stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false})}
+ catch(e){toast(e.name==='NotAllowedError'?'Camera permission was refused. Allow it in the address bar and try again.':e.name==='NotFoundError'||e.name==='OverconstrainedError'?'No camera found. Check the USB cable, or close the camera maker\u2019s software if it is open.':e.name==='NotReadableError'?'The camera is busy. Close other software using it and try again.':'Could not open the camera.');return}
+ live.v.srcObject=live.stream;try{await live.v.play()}catch(_){}
+ await new Promise(res=>{if(live.v.videoWidth)res();else live.v.onloadedmetadata=()=>res()});
+ live.on=true;live.frz=null;$('#camFrz').textContent='Freeze';$('#cam').hidden=false;$('.tip').hidden=true;$('#camB').classList.add('pri');
+ try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'),id=live.stream.getVideoTracks()[0].getSettings().deviceId;$('#camSel').innerHTML=ds.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Camera '+(i+1))}</option>`).join('');if(id)$('#camSel').value=id}catch(_){}
+ camObjOpts();setTool('pan');draft=null;fitLive();cancelAnimationFrame(live.raf);tick();setTL();
+}
+function camStop(keepView,restart){
+ if(live.stream)for(const t of live.stream.getTracks())t.stop();live.stream=null;cancelAnimationFrame(live.raf);clearInterval(live.tl);live.tl=0;
+ if(restart)return;
+ const was=live.on;live.on=false;live.frz=null;$('#cam').hidden=true;$('.tip').hidden=false;$('#camB').classList.remove('pri');$('#camTL').value='0';$('#camRec').hidden=true;
+ if(was&&!keepView){fit();draw()}
+}
+function frame(){const w=live.v.videoWidth,h=live.v.videoHeight,c=mk(w,h);c.getContext('2d').drawImage(live.frz||live.v,0,0,w,h);return c}
+function camSnap(){if(!live.on||!live.v.videoWidth)return;const c=frame(),d=new Date(),p=n=>String(n).padStart(2,'0'),o=$('#camObj').value,
+ im=addImage(c,`${lang==='fr'?'Capture':'Snap'} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`,o==='custom'?{calIdx:OBJ.length-1,cal:lastCustom}:{calIdx:+o});
+ live.n++;renderGal();const g=$('#gal');g.scrollLeft=g.scrollWidth;viewer.animate&&viewer.animate([{opacity:.4},{opacity:1}],{duration:180});}
+function setTL(){clearInterval(live.tl);live.tl=0;const s=+$('#camTL').value;$('#camRec').hidden=!s;if(s){$('#camRec').textContent='● every '+(s<60?s+' s':s/60+' min');live.tl=setInterval(camSnap,s*1000)}}
+$('#camB').addEventListener('click',()=>live.on?camStop():camStart());
+$('#camX').addEventListener('click',()=>camStop());
+$('#camSnap').addEventListener('click',camSnap);
+$('#camFrz').addEventListener('click',()=>{live.frz=live.frz?null:frame();$('#camFrz').textContent=live.frz?'Live':'Freeze'});
+$('#camSel').addEventListener('change',e=>camStart(e.target.value));
+$('#camRes').addEventListener('change',()=>camStart($('#camSel').value||undefined));
+$('#camTL').addEventListener('change',setTL);
+$('#camObj').addEventListener('change',()=>draw());
+window.addEventListener('pagehide',()=>camStop(1));
+
+/* ---------- language (EN / FR) ---------- */
+const FR={
+'Lab imaging workbench':'Atelier d\u2019imagerie de laboratoire','Live camera':'Caméra en direct','Files':'Fichiers','Combine':'Combiner','Report':'Rapport','Export ▾':'Exporter ▾','Open images':'Ouvrir des images','Language':'Langue',
+'Annotated image (PNG)':'Image annotée (PNG)','Annotated image (JPEG)':'Image annotée (JPEG)','Image without annotations (PNG)':'Image sans annotations (PNG)','All measurements (CSV)':'Toutes les mesures (CSV)',
+'Tools':'Outils','Measure':'Mesurer','Analyze':'Analyser','Image':'Image','Zoom in':'Zoom avant','Zoom out':'Zoom arrière','Fit':'Ajuster','Fit to view':'Ajuster à la vue','Drop images to add them':'Déposez des images pour les ajouter','Done':'Terminer','+ Add':'+ Ajouter','images':'images',
+'Select, move and pan (V)':'Sélectionner, déplacer et naviguer (V)','Line length (L)':'Longueur (L)','Arrow (W)':'Flèche (W)','Polyline length (P)':'Longueur de polyligne (P)','Caliper: perpendicular distance (K)':'Pied à coulisse : distance perpendiculaire (K)','Rectangle area (R)':'Aire du rectangle (R)','Circle diameter and area (C)':'Diamètre et aire du cercle (C)','Polygon area (G)':'Aire du polygone (G)','Freehand contour (O)':'Contour à main levée (O)','Angle (A)':'Angle (A)','Angle between two lines (D)':'Angle entre deux droites (D)','Count cells (N)':'Compter les cellules (N)','Text annotation (T)':'Annotation texte (T)','Calibrate with a known length':'Étalonner avec une longueur connue','Undo':'Annuler','Undo (Ctrl+Z)':'Annuler (Ctrl+Z)','Redo':'Rétablir','Redo (Ctrl+Y)':'Rétablir (Ctrl+Y)','Delete selected':'Supprimer la sélection','Delete selected (Del)':'Supprimer la sélection (Suppr)',
+'Drag to pan, drag a shape to move it, scroll or pinch to zoom':'Glissez pour naviguer, glissez une forme pour la déplacer, molette ou pincement pour zoomer','Drag to measure a length':'Glissez pour mesurer une longueur','Drag to draw an arrow':'Glissez pour tracer une flèche','Click points, double-click or Done to finish':'Cliquez des points, double-cliquez ou Terminer pour finir','Drag a reference line, then click the point to measure from':'Tracez une ligne de référence, puis cliquez le point à mesurer','Drag to measure a rectangle':'Glissez pour mesurer un rectangle','Drag from the centre outwards':'Glissez du centre vers l\u2019extérieur','Click corners, click the first point or Done to close':'Cliquez les sommets, puis le premier point ou Terminer pour fermer','Drag around the outline of an object':'Glissez autour du contour d\u2019un objet','Click start, vertex, end':'Cliquez début, sommet, fin','Click two points for line 1, two for line 2':'Deux points pour la droite 1, deux pour la droite 2','Click each cell to count it in the selected class':'Cliquez chaque cellule pour la compter dans la classe choisie','Click to place the text':'Cliquez pour placer le texte','Drag across a feature of the known length set in Calibration':'Glissez sur un élément de la longueur connue indiquée dans Étalonnage','Now click the point to measure from the reference line':'Cliquez maintenant le point à mesurer depuis la ligne de référence',
+'Calibration':'Étalonnage','Objective':'Objectif','Known length (µm)':'Longueur connue (µm)','Presets assume a typical 5 MP camera on a 0.5× adapter. For exact results, use the calibrate tool on a stage micrometer.':'Les préréglages supposent une caméra 5 MP sur un adaptateur 0,5×. Pour des résultats exacts, étalonnez sur un micromètre objet.','Scale bar':'Barre d\u2019échelle','Graticule overlay':'Réticule','Uncalibrated (pixels)':'Non étalonné (pixels)','Custom (calibrated)':'Personnalisé (étalonné)','pixels':'pixels','Uncalibrated':'Non étalonné','No image':'Aucune image',
+'Annotation style':'Style d\u2019annotation','applies to new and selected':'nouvelles et sélection','Show measurement values':'Afficher les valeurs','Text background':'Fond du texte','Text for the annotate tool':'Texte de l\u2019outil d\u2019annotation','Region of interest':'Zone d\u2019intérêt',
+'Measurements':'Mesures','Type':'Type','Value':'Valeur','Detail':'Détail','Pick a tool on the left and draw on the image':'Choisissez un outil à gauche et dessinez sur l\u2019image','SD length':'Écart-type longueur','Total area':'Aire totale','Delete':'Supprimer',
+'Length':'Longueur','Arrow':'Flèche','Polyline':'Polyligne','Caliper':'Pied à coulisse','Rectangle':'Rectangle','Circle':'Cercle','Polygon':'Polygone','Contour':'Contour','Angle':'Angle','Line angle':'Angle entre droites','Text':'Texte','between lines':'entre droites',
+'Cell count':'Comptage cellulaire','Chamber':'Cellule de comptage','Confluency':'Confluence','Transfection':'Transfection','Classes':'Classes','Selected class name':'Nom de la classe choisie',
+'Detect cells':'Détecter les cellules','Detect live / dead':'Détecter vivantes / mortes','Measure confluency':'Mesurer la confluence','Measure transfection':'Mesurer la transfection',
+'Detects objects into the selected class. Correct by hand with the count tool: add missed cells, select extras and press Delete.':'Détecte les objets dans la classe choisie. Corrigez à la main avec l\u2019outil de comptage : ajoutez les cellules manquées, sélectionnez les erreurs et appuyez sur Suppr.',
+'Neubauer counting chamber. Detected cells are split by stain: clear cells go to Class A (live), dark trypan-blue cells to Class B (dead). Adjust by hand, then set the squares you counted.':'Cellule de Neubauer. Les cellules détectées sont triées par coloration : claires en Classe A (vivantes), bleu trypan foncé en Classe B (mortes). Corrigez à la main, puis indiquez les carrés comptés.',
+'Share of the field covered by cells, from the detection mask. Raise the threshold if gaps between cells are being filled.':'Part du champ couverte par les cellules, d\u2019après le masque de détection. Augmentez le seuil si les espaces entre cellules sont remplis.',
+'Detects cells on this image (phase contrast), then classes each by its brightness in the matching fluorescence image: Class A not transfected, Class B transfected.':'Détecte les cellules sur cette image (contraste de phase), puis classe chacune selon sa brillance dans l\u2019image de fluorescence correspondante : Classe A non transfectée, Classe B transfectée.',
+'Counting chamber':'Cellule de comptage','Square size (Neubauer, 0.1 mm deep)':'Taille des carrés (Neubauer, profondeur 0,1 mm)','1 × 1 mm large square · 100 nL':'Grand carré 1 × 1 mm · 100 nL','Squares counted':'Carrés comptés','Dilution factor':'Facteur de dilution','Show square grid':'Afficher la grille','Count cells touching the top and left borders, not the bottom and right. Trypan blue mixed 1:1 gives a dilution factor of 2.':'Comptez les cellules touchant les bords haut et gauche, pas bas et droit. Le bleu trypan mélangé 1:1 donne un facteur de dilution de 2.',
+'Fluorescence channel':'Canal de fluorescence','Fluorescence image of the same field':'Image de fluorescence du même champ','Intensity cut':'Seuil d\u2019intensité','auto':'auto','Open a fluorescence image':'Ouvrez une image de fluorescence',
+'Detection':'Détection','Dark objects':'Objets sombres','Bright objects':'Objets clairs','Threshold':'Seuil','Min size':'Taille min.','Clear auto marks':'Effacer les marques auto','Show detection mask':'Afficher le masque',
+'Total cells':'Cellules totales','Density':'Densité','Viability':'Viabilité','Live cells / mL':'Cellules vivantes / mL','Total cells / mL':'Cellules totales / mL','Covered area':'Aire couverte','Field area':'Aire du champ','Cells counted':'Cellules comptées','Transfection efficiency':'Efficacité de transfection',
+'live':'vivantes','dead':'mortes','transfected':'transfectées','not transfected':'non transfectées',
+'Histogram':'Histogramme','RGB':'RVB','grey':'gris','Min / Max':'Min / Max','Best fit':'Ajustement optimal','Black':'Noir','White':'Blanc','Gamma':'Gamma','Adjust':'Réglages','Brightness':'Luminosité','Contrast':'Contraste','Saturation':'Saturation','Sharpness':'Netteté','Invert':'Inverser','Over-exposure indicator':'Indicateur de surexposition','Reset image':'Réinitialiser l\u2019image','Image comparison':'Comparaison d\u2019images','Compare with':'Comparer avec','None':'Aucune','Split':'Séparation','Image info':'Infos image','Size':'Taille','File':'Fichier','Field of view':'Champ de vue','Added':'Ajoutée','Generated sample':'Échantillon généré','Created here':'Créée ici',
+'Close':'Fermer','Search by name':'Rechercher par nom','Search files':'Rechercher des fichiers','Sort':'Trier','Newest first':'Plus récentes','Oldest first':'Plus anciennes','Name A–Z':'Nom A–Z','Name Z–A':'Nom Z–A','List':'Liste','Grid':'Grille','Add images':'Ajouter des images','Open':'Ouvrir','Rename':'Renommer','Save':'Enregistrer','Cancel':'Annuler','Keep':'Garder','Delete this image?':'Supprimer cette image ?','No images match.':'Aucune image ne correspond.','sample':'échantillon','created':'créée',
+'Combine images':'Combiner des images','Fast panorama':'Panorama rapide','Extended depth of field':'Profondeur de champ étendue','Multichannel':'Multicanal','Stitch panorama':'Assembler le panorama','Build EDF image':'Créer l\u2019image EDF','Merge channels':'Fusionner les canaux','Add demo tiles':'Ajouter des tuiles de démo','Add demo focus stack':'Ajouter une pile de mise au point de démo','Pick demo channels':'Choisir les canaux de démo',
+'Stitches overlapping fields into one large image. Pick tiles in capture order; each should overlap the one before by 20 to 50%.':'Assemble des champs qui se chevauchent en une grande image. Choisissez les tuiles dans l\u2019ordre de capture ; chacune doit chevaucher la précédente de 20 à 50 %.',
+'Merges a focus stack of the same field into one image that is sharp everywhere. Pick images taken at different focus planes.':'Fusionne une pile de mise au point du même champ en une image nette partout. Choisissez des images prises à différents plans focaux.',
+'Merges single-channel fluorescence images of the same field into one colour composite. Pick images and a colour for each.':'Fusionne des images de fluorescence monocanal du même champ en un composite couleur. Choisissez les images et une couleur pour chacune.',
+'Pick at least two images.':'Choisissez au moins deux images.','Working…':'Traitement…','Could not combine these images.':'Impossible de combiner ces images.','Red':'Rouge','Green':'Vert','Blue':'Bleu','Cyan':'Cyan','Magenta':'Magenta','Yellow':'Jaune','Grey':'Gris','Channel colour':'Couleur du canal',
+'All images, two per row':'Toutes les images, deux par ligne','One image per page':'Une image par page','Measurements by type':'Mesures par type','Analysis summary':'Synthèse d\u2019analyse','Title':'Titre','Operator':'Opérateur','Sample ID':'ID échantillon','Notes':'Notes','Images':'Images','Select all':'Tout sélectionner','Save report (HTML)':'Enregistrer le rapport (HTML)','The saved file opens in any browser and prints one section per page.':'Le fichier s\u2019ouvre dans tout navigateur et s\u2019imprime une section par page.','Pick at least one image.':'Choisissez au moins une image.','Microscopy report':'Rapport de microscopie','Date':'Date','No measurements.':'Aucune mesure.','No analysis run on this image.':'Aucune analyse sur cette image.','No measurements in the chosen images.':'Aucune mesure dans les images choisies.',
+'Camera':'Caméra','Resolution':'Résolution','Max resolution':'Résolution max.','Time-lapse':'Accéléré','Time-lapse off':'Accéléré désactivé','Snap every 5 s':'Capture toutes les 5 s','Snap every 30 s':'Capture toutes les 30 s','Snap every 1 min':'Capture toutes les 1 min','Snap every 5 min':'Capture toutes les 5 min','Freeze':'Figer','Live':'Direct','LIVE':'DIRECT','FROZEN':'FIGÉ','Snap':'Capturer','Close camera':'Fermer la caméra','Install app':'Installer l\u2019application',
+'Sample stained tissue':'Échantillon tissu coloré','Sample phase contrast':'Échantillon contraste de phase','Sample GFP fluorescence':'Échantillon fluorescence GFP','Sample counting chamber':'Échantillon cellule de comptage',
+'Choose JPEG, PNG or WebP images':'Choisissez des images JPEG, PNG ou WebP','Type the text in Annotation style first':'Saisissez d\u2019abord le texte dans Style d\u2019annotation','Enter the known length first':'Saisissez d\u2019abord la longueur connue','Draw over a known length with the calibrate tool':'Tracez sur une longueur connue avec l\u2019outil d\u2019étalonnage','Open the fluorescence image of the same field first':'Ouvrez d\u2019abord l\u2019image de fluorescence du même champ','Open an image first':'Ouvrez d\u2019abord une image','The phase and GFP samples were removed':'Les échantillons phase et GFP ont été supprimés','Open this page in a browser to save files':'Ouvrez cette page dans un navigateur pour enregistrer','Could not save the file':'Impossible d\u2019enregistrer le fichier',
+'The live camera needs the page served over HTTPS. Open it from the GitHub Pages link instead of the file.':'La caméra en direct exige une page en HTTPS. Ouvrez le lien GitHub Pages plutôt que le fichier.','This browser cannot reach cameras. Use Chrome or Edge.':'Ce navigateur ne peut pas accéder aux caméras. Utilisez Chrome ou Edge.','Camera permission was refused. Allow it in the address bar and try again.':'Accès à la caméra refusé. Autorisez-le dans la barre d\u2019adresse et réessayez.','No camera found. Check the USB cable, or close the camera maker\u2019s software if it is open.':'Aucune caméra trouvée. Vérifiez le câble USB ou fermez le logiciel du fabricant s\u2019il est ouvert.','The camera is busy. Close other software using it and try again.':'La caméra est occupée. Fermez les autres logiciels qui l\u2019utilisent et réessayez.','Could not open the camera.':'Impossible d\u2019ouvrir la caméra.'
+};
+for(const[k,v]of Object.entries(FR))if(/^\d+× objective$/.test(k))FR[k]=v;
+const FRX=[
+ [/^(\d+×) objective$/,a=>'Objectif '+a],
+ [/^Class ([A-D])(?: \((.+)\))?$/,(a,b)=>'Classe '+a+(b?' ('+tk(b)+')':'')],
+ [/^Mean area \(n=(\d+)\)$/,a=>`Aire moyenne (n=${a})`],[/^Mean length \(n=(\d+)\)$/,a=>`Longueur moyenne (n=${a})`],
+ [/^(\d+) items$/,a=>a+' éléments'],[/^(\d+) marks$/,a=>a+' marques'],[/^(\d+) segments$/,a=>a+' segments'],[/^(\d+) snapped$/,a=>a+' capturées'],[/^(\d+) measurements$/,a=>a+' mesures'],[/^(\d+) counted$/,a=>a+' comptées'],
+ [/^(.+) per mm²$/,a=>a+' par mm²'],[/^⟂ to reference (.+)$/,a=>'⟂ à la référence '+a],
+ [/^● every (.+)$/,a=>'● toutes les '+a],[/^Camera (\d+)$/,a=>'Caméra '+a],[/^Custom$/,()=>'Personnalisé'],
+ [/^cells\/µL = cells × dilution ÷ \(squares × (.+) mm² × 0\.1 mm\)$/,a=>`cellules/µL = cellules × dilution ÷ (carrés × ${a} mm² × 0,1 mm)`],
+ [/^(.+) = (.+) cells\/µL$/,(a,b)=>`${a} = ${b} cellules/µL`],
+ [/^Fluorescence from$/,()=>'Fluorescence de'],[/^, cut at grey level (\d+)$/,a=>', seuil au niveau de gris '+a],
+ [/^Found (\d+) objects at threshold (\d+)(?: · median size (.+))?\.$/,(a,b,c)=>`${a} objets trouvés au seuil ${b}`+(c?` · taille médiane ${c}`:'')+'.'],
+ [/^Found (\d+) cells\. Stain cut at grey level (\d+): brighter cells are live, darker are dead\.$/,(a,b)=>`${a} cellules trouvées. Seuil de coloration au gris ${b} : les plus claires sont vivantes, les plus foncées mortes.`],
+ [/^Threshold (\d+)\. (.+)% of the field is covered by cells\.$/,(a,b)=>`Seuil ${a}. ${b} % du champ est couvert par les cellules.`],
+ [/^Found (\d+) cells\. Fluorescence cut at (\d+) in (.+)\.$/,(a,b,c)=>`${a} cellules trouvées. Seuil de fluorescence ${b} dans ${c}.`],
+ [/^Calibrated at (.+) µm\/px$/,a=>`Étalonné à ${a} µm/px`],
+ [/^Could not read (.+?)( \(this browser cannot open TIFF\))?$/,(a,b)=>`Impossible de lire ${a}`+(b?' (ce navigateur n\u2019ouvre pas les TIFF)':'')],
+ [/^(.+) created\.(.*)$/,(a,b)=>`${tk(a)} créée.`+(b?' '+tk(b.trim()):'')],
+ [/^Tiles (.+) matched weakly; check they overlap the tile before\.$/,a=>`Les tuiles ${a} correspondent mal ; vérifiez qu\u2019elles chevauchent la précédente.`],
+ [/^Panorama \((\d+) tiles\)$/,a=>`Panorama (${a} tuiles)`],[/^EDF \((\d+) planes\)$/,a=>`EDF (${a} plans)`],[/^Tile (\d+) \(demo\)$/,a=>`Tuile ${a} (démo)`],[/^Focus plane (\d+) \(demo\)$/,a=>`Plan focal ${a} (démo)`],
+ [/^Composite (.+)$/,a=>'Composite '+a.split('+').map(tk).join('+')],
+ [/^(.+) \((\d+)\)$/,(a,b)=>FR[a]?FR[a]+' ('+b+')':null]
+];
+let lang='';try{lang=localStorage.getItem('labscan-lang')||''}catch(_){}
+if(!lang)lang=/^(fr|ar)/i.test(navigator.language||'')?'fr':'en';
+function tk(k){if(FR[k]!=null)return FR[k];for(const[re,f]of FRX){const m=k.match(re);if(m){const r=f(...m.slice(1));if(r!=null)return r}}if(k.includes(' · '))return k.split(' · ').map(tk).join(' · ');return k}
+function tr(s){if(lang!=='fr'||!s)return s;const k=s.trim();if(!k)return s;const t=tk(k);return t===k?s:s.replace(k,t)}
+const ORIG=new WeakMap(),ATTR=['title','aria-label','placeholder'];
+function trText(n){const p=n.parentElement;if(p&&p.closest('script,style,textarea'))return;const v=n.nodeValue,t=tr(v);if(t!==v){ORIG.set(n,v);n.nodeValue=t}}
+function trEl(el){for(const a of ATTR){const v=el.getAttribute(a);if(v){const t=tr(v);if(t!==v){el.setAttribute('data-o-'+a,v);el.setAttribute(a,t)}}}}
+function walkTr(root){if(root.nodeType===3){trText(root);return}if(root.nodeType!==1&&root.nodeType!==11)return;if(root.nodeType===1)trEl(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode())n.nodeType===3?trText(n):trEl(n)}
+const trObs=new MutationObserver(recs=>{if(lang!=='fr')return;for(const r of recs){if(r.type==='childList')r.addedNodes.forEach(walkTr);else if(r.type==='characterData')trText(r.target);else trEl(r.target)}trObs.takeRecords()});
+trObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
+function setLang(l){
+ const was=lang;lang=l;try{localStorage.setItem('labscan-lang',l)}catch(_){}document.documentElement.lang=l;
+ if(l==='fr'){walkTr(document.body);if($('#txt').value==='Region of interest')$('#txt').value=FR['Region of interest'];if(rp.title==='Microscopy report')rp.title=FR['Microscopy report']}
+ else if(was==='fr'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3){if(ORIG.has(n)){n.nodeValue=ORIG.get(n);ORIG.delete(n)}}else for(const a of ATTR){const o=n.getAttribute('data-o-'+a);if(o!=null){n.setAttribute(a,o);n.removeAttribute('data-o-'+a)}}}trObs.takeRecords();if($('#txt').value===FR['Region of interest'])$('#txt').value='Region of interest';if(rp.title===FR['Microscopy report'])rp.title='Microscopy report'}
+ for(const[k,c]of CLS.entries()){const L='ABCD'[k];if(l==='fr'&&c.n==='Class '+L)c.n='Classe '+L;if(l!=='fr'&&c.n==='Classe '+L)c.n='Class '+L}
+ $('#langB').textContent=l==='fr'?'EN':'FR';$('#langB').title=l==='fr'?'Switch to English':'Passer en français';
+ renderRail();renderStyle();syncAll();renderGal();setMode(mode);draw();
+}
+$('#langB').addEventListener('click',()=>setLang(lang==='fr'?'en':'fr'));
+
 /* ---------- boot ---------- */
 tissueCv=sTissue();
 const t0=addImage(tissueCv,'Sample stained tissue',{calIdx:4,sample:1});
@@ -928,6 +1086,12 @@ cur=0;renderRail();renderStyle();setTool('pan');setMode('count');
 const ro=new ResizeObserver(()=>{resize();if(!view.init){view.init=1;fit()}});ro.observe(viewer);
 select(0);
 const ro2=new ResizeObserver(drawHist);ro2.observe($('#hist'));
+setLang(lang);
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instB').hidden=false});
+window.addEventListener('appinstalled',()=>{$('#instB').hidden=true;instEv=null});
+$('#instB').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;$('#instB').hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(_){dl=null}})();
 }
 </script>

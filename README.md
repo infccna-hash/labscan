@@ -2,10 +2,17 @@
 
 A browser-based microscopy imaging workbench for the biomedical lab, in the spirit of routine-lab imaging software. Everything runs locally in the browser: no server, no install, images never leave the machine.
 
-**Run it:** open `index.html` in Chrome, Edge or Firefox, or enable GitHub Pages (Settings → Pages → Deploy from branch → `main` / root).
+Built for labs that already own a microscope and a camera but are stuck with poor software: plug the camera into any PC, open LabScan, and work.
+
+**Run it:** enable GitHub Pages (Settings → Pages → Deploy from branch → `main` / root) and open `https://infccna-hash.github.io/labscan/`. The live camera needs that HTTPS address; opening `index.html` as a file works for everything else.
+
+**Install it:** in Chrome or Edge, click **Install app** in the header (or the install icon in the address bar). LabScan then opens in its own window and keeps working with no internet connection.
+
+**Language:** French or English, switched with the FR / EN button. French is chosen automatically on French- and Arabic-language systems.
 
 ## Features
 
+- **Live camera** — live view from any USB camera that works as a standard webcam (UVC): camera and resolution picker, objective selection with live scale bar and graticule, freeze, snap to gallery, time-lapse (5 s to 5 min). Snap with Space, Enter, F9 or Page Down, so USB foot pedals that send a key press work too.
 - **Calibration** — objective presets (4× to 100×) or a custom scale from a stage micrometer; scale bar and graticule overlay.
 - **Annotations and measurements** — line, arrow, polyline, caliper, rectangle, circle, polygon, freehand contour, angle, angle between two lines, cell count and text. Area, perimeter, diameter and angle readouts, colour and size per annotation, undo/redo, mean/SD statistics.
 - **Histogram and adjustments** — RGB histogram, black/white point, gamma, Min/Max and Best fit, brightness, contrast, saturation, sharpness, invert, over-exposure indicator, split-view image comparison.
@@ -23,11 +30,12 @@ Synthetic sample images (stained tissue, phase contrast + GFP pair, counting cha
 
 ## Shortcuts
 
-`V` select · `L` line · `W` arrow · `P` polyline · `K` caliper · `R` rectangle · `C` circle · `G` polygon · `O` contour · `A` angle · `D` line angle · `N` count · `T` text · `F` fit · `+`/`-` zoom · `Enter` finish shape · `Esc` cancel · `Del` delete selected · `Ctrl+Z` / `Ctrl+Y` undo/redo
+`Space` / `Enter` snap (live) · `V` select · `L` line · `W` arrow · `P` polyline · `K` caliper · `R` rectangle · `C` circle · `G` polygon · `O` contour · `A` angle · `D` line angle · `N` count · `T` text · `F` fit · `+`/`-` zoom · `Enter` finish shape · `Esc` cancel · `Del` delete selected · `Ctrl+Z` / `Ctrl+Y` undo/redo
 
 ## Limits
 
 - Opens JPEG, PNG and WebP (TIFF only where the browser supports it; no CZI).
-- No live camera, video, time-lapse or barcode scanning.
+- Live camera works with USB cameras that appear as a webcam. Wi-Fi microscope cameras and cameras that only run through their maker's driver software need a separate desktop helper. Camera exposure and white balance are set by the camera itself; no video recording or barcode scanning yet.
+- Close the camera maker's software before opening the live camera — only one program can use it at a time.
 - Objective presets assume a typical 5 MP camera on a 0.5× adapter — calibrate with a stage micrometer for real measurements.
 - Detection and live/dead/transfection classification use thresholding, not trained AI models. Research use only; not for diagnostic decisions.
