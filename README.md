@@ -27,7 +27,7 @@ npm run dist:linux        # dist/*.AppImage and dist/*.deb
 npm run dist:win          # dist/*.exe (on Windows, or Linux with Wine)
 ```
 
-Releases are built automatically by GitHub Actions: push a tag such as `v1.0.0` and the Windows and Linux installers appear on the Releases page a few minutes later. The **Actions → Build installers → Run workflow** button builds them without publishing.
+Releases are built by GitHub Actions on GitHub's own Windows and Linux machines. Either push a tag such as `v1.0.0`, or open **Actions → Build installers → Run workflow** and type the version: the installers, plus `SHA256SUMS.txt`, appear on the Releases page a few minutes later. Leave the version empty to build without publishing.
 
 The same app runs in a browser too: `app/` is a static site (serve it over HTTPS for the live camera).
 

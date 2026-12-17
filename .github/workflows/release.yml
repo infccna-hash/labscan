@@ -2,11 +2,17 @@ name: Build installers
 
 # Builds the Windows installer (.exe) and Linux packages (AppImage, .deb).
 # - Push a tag like v1.0.0  -> builds both, then ONE release job publishes them with SHA256 checksums.
-# - "Run workflow" button   -> builds both and attaches them to the run as downloadable artifacts.
+# - "Run workflow" button   -> builds both; type a version (e.g. v1.0.0) to also create that tag and publish
+#                              the release; leave it empty to only get the files as run artifacts.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. v1.0.0 (empty = build only, no release)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -42,8 +48,10 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || inputs.version != ''
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -68,5 +76,5 @@ jobs:
             cat out/SHA256SUMS.txt
             echo '```'
           } > notes.md
-          gh release create "$GITHUB_REF_NAME" out/*.exe out/*.AppImage out/*.deb out/SHA256SUMS.txt \
-            --title "LabScan $GITHUB_REF_NAME" --notes-file notes.md
+          gh release create "$TAG" out/*.exe out/*.AppImage out/*.deb out/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "LabScan $TAG" --notes-file notes.md
