@@ -22,7 +22,7 @@ if [ -d /etc/apparmor.d ] && [ -e /etc/apparmor.d/abi/4.0 ]; then
 abi <abi/4.0>,
 include <tunables/global>
 
-profile labscan /opt/LabScan/labscan flags=(unconfined) {
+profile labscan /opt/LabScan/labscan.bin flags=(unconfined) {
   userns,
   include if exists <local/labscan>
 }

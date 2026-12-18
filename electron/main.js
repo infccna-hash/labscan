@@ -113,7 +113,7 @@ app.whenReady().then(() => {
       return { ok: false, error: String(err && err.message || err) };
     }
   });
-  ipcMain.handle('labscan:info', () => ({ version: app.getVersion(), platform: process.platform }));
+  ipcMain.handle('labscan:info', () => ({ version: app.getVersion(), platform: process.platform, noSandbox: process.env.LABSCAN_NO_SANDBOX === '1', appImage: !!process.env.APPIMAGE }));
 
   // Minimal menu: keeps standard shortcuts (copy/paste, zoom, full screen, quit).
   Menu.setApplicationMenu(Menu.buildFromTemplate([

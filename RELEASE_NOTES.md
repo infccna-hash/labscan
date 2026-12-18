@@ -6,7 +6,7 @@
 - **Formule leucocytaire** : touches 1–5 (0 = indéterminée), un clic par leucocyte, objectif 100 ou 200 cellules, rapport avec pourcentages et valeurs absolues, *« validé par »* l'opérateur.
 - **Détection automatique des leucocytes** : chaque champ capturé est analysé, chaque leucocyte candidat est entouré ; 1–5 ou 0 classe celui en surbrillance, Tab ignore une fausse détection. Rien n'est compté sans la touche du technicien.
 - **Emplacement pour classifieur** (hors ligne) : « Installer un modèle… » charge un wbc.onnx avec son wbc.json, vérifié par sha256. Le modèle affiche une « suggestion · à valider » ; la touche du technicien décide toujours. Aucun modèle entraîné n'est fourni dans cette version.
-- **Linux** : correctif du bac à sable Chromium (Ubuntu 24.04 et plus récents).
+- **Linux** : le .deb garde le bac à sable Chromium complet sur Ubuntu 24.04+ ; l'AppImage n'y plante plus, elle démarre sans bac à sable et affiche un avertissement recommandant le .deb.
 - Mesures étalonnées (longueur, aire, périmètre, angle), comptage cellulaire, cellule de Neubauer (viabilité), confluence, transfection, panorama, profondeur de champ étendue, multicanal, rapports.
 - Journal d'apprentissage local : chaque champ et chaque cellule étiquetée restent sur le PC du laboratoire. Export uniquement avec le consentement écrit du laboratoire (loi 18-07), sans code dossier.
 
@@ -17,7 +17,7 @@
 |---|---|
 | Windows 10/11 | `LabScan-…-win-x64.exe` — lancez-le, choisissez le dossier. Pas besoin de droits administrateur. |
 | Ubuntu / Debian / Mint | `LabScan-…-linux-amd64.deb` — `sudo apt install ./LabScan-*.deb` |
-| Tout Linux | `LabScan-…-linux-x86_64.AppImage` — `chmod +x`, puis lancez-le. |
+| Tout Linux | `LabScan-…-linux-x86_64.AppImage` — `chmod +x`, puis lancez-le. Sur **Ubuntu 24.04 ou plus récent**, le système bloque le bac à sable Chromium des AppImage : LabScan démarre sans lui et l'indique. **Préférez le .deb** sur ces versions. |
 
 Les installateurs ne sont **pas encore signés**. Windows peut afficher « éditeur inconnu » : cliquez **Informations complémentaires → Exécuter quand même**. Vérifiez le fichier téléchargé avec les sommes SHA256 ci-dessous (`certutil -hashfile <fichier> SHA256` sous Windows, `sha256sum <fichier>` sous Linux).
 
