@@ -4,6 +4,7 @@
 ### Ce que fait LabScan
 - **Caméra en direct** : toute caméra de microscope USB reconnue comme webcam. Capture, figer, accéléré, pédale.
 - **Formule leucocytaire** : touches 1–5 (0 = indéterminée), un clic par leucocyte, objectif 100 ou 200 cellules, rapport avec pourcentages et valeurs absolues, *« validé par »* l'opérateur.
+- **Spermogramme** (manuel OMS, 6e édition 2021) : concentration en cellule de comptage, mobilité au clavier sur l'image en direct (PR / NP / IM), vitalité (éosine-nigrosine), morphologie (critères stricts). Deux réplicats par paramètre avec contrôle de concordance, résultats à côté des limites inférieures de référence OMS 2021, rapport « validé par ». Une valeur sous une limite n'est pas un diagnostic.
 - **Détection automatique des leucocytes** : chaque champ capturé est analysé, chaque leucocyte candidat est entouré ; 1–5 ou 0 classe celui en surbrillance, Tab ignore une fausse détection. Rien n'est compté sans la touche du technicien.
 - **Emplacement pour classifieur** (hors ligne) : « Installer un modèle… » charge un wbc.onnx avec son wbc.json, vérifié par sha256. Le modèle affiche une « suggestion · à valider » ; la touche du technicien décide toujours. Aucun modèle entraîné n'est fourni dans cette version.
 - **Linux** : le .deb garde le bac à sable Chromium complet sur Ubuntu 24.04+ ; l'AppImage n'y plante plus, elle démarre sans bac à sable et affiche un avertissement recommandant le .deb.

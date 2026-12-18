@@ -123,7 +123,14 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 #mode button{white-space:normal;line-height:1.2}
 .row .btn{white-space:normal;height:auto;min-height:40px;padding:6px 12px;line-height:1.2}
 #zfit{width:auto!important;padding:0 10px}
-#mode button[data-m=diff]{grid-column:1/-1}
+#mode button[data-m=diff],#mode button[data-m=semen]{font-weight:700}
+.sptab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.spres{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+.spres td{padding:6px 4px;border-bottom:1px solid var(--line);white-space:normal}
+.spres td:nth-child(2),.spres td:nth-child(3){text-align:right;white-space:nowrap}
+.spres .lo{color:var(--bad);font-weight:700}
+.agree{font-size:13px;font-weight:600;margin-top:8px}
+.agree.ok{color:var(--ok)}.agree.bad{color:var(--bad)}
 .dprog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:4px 0 10px}
 .dprog div{height:100%;background:var(--acc);width:0;transition:width .2s}
 .dprog.full div{background:var(--ok)}
@@ -131,7 +138,7 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 .dchips button{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:4px 8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;text-align:left;min-height:48px}
 .dchips button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .dchips kbd{font:700 12px/1 "Hanken Grotesk",system-ui;background:var(--ink);color:#fff;border-radius:5px;padding:4px 6px}
-.dchips .nm{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dchips .nm{font-size:13.5px;font-weight:600;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
 .dchips .ct{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-variant-numeric:tabular-nums}
 .dchips .ct b{font-size:18px}
 .dchips .ct small{color:var(--mut);font-size:12px}
@@ -268,7 +275,7 @@ td.x button:hover{color:var(--bad);background:#fdecec}
 
   <div data-pane="analyze" hidden>
    <section>
-    <div class="seg" id="mode"><button data-m="diff">WBC differential</button><button data-m="count" class="on">Cell count</button><button data-m="chamber">Chamber</button><button data-m="conf">Confluency</button><button data-m="tf">Transfection</button></div>
+    <div class="seg" id="mode"><button data-m="diff">WBC differential</button><button data-m="semen">Spermogramme</button><button data-m="count" class="on">Cell count</button><button data-m="chamber">Chamber</button><button data-m="conf">Confluency</button><button data-m="tf">Transfection</button></div>
     <p class="note" id="modeNote"></p>
    </section>
    <section id="diffBox" hidden>
@@ -300,6 +307,46 @@ td.x button:hover{color:var(--bad);background:#fdecec}
      <div class="row" style="margin-top:6px"><button class="btn pri" id="dfFin">Finish and report</button></div>
      <div class="row" style="margin-top:6px"><button class="btn danger" id="dfCan">Cancel this count</button></div>
     </div>
+   </section>
+   <section id="spBox" hidden>
+    <div id="spStart">
+     <h2>New semen analysis</h2>
+     <div class="g2">
+      <div><label for="spCase">Case code</label><input type="text" id="spCase" maxlength="30" placeholder="2026-0412" autocomplete="off"></div>
+      <div><label for="spOp">Operator (validates the result)</label><input type="text" id="spOp" maxlength="40" autocomplete="off"></div>
+      <div><label for="spAbst">Abstinence (days)</label><input type="number" id="spAbst" min="0" step="1"></div>
+      <div><label for="spVol">Volume (mL)</label><input type="number" id="spVol" min="0" step="0.1"></div>
+      <div><label for="spPh">pH</label><input type="number" id="spPh" min="5" max="10" step="0.1"></div>
+     </div>
+     <p class="note">No patient names: use the lab’s own case code. Volume and pH can be filled in later.</p>
+     <div class="row" style="margin-top:8px"><button class="btn pri" id="spGo">Start analysis</button></div>
+    </div>
+    <div id="spRun" hidden>
+     <div class="dhead"><b id="spHd"></b><span id="spSub"></span></div>
+     <div class="seg sptab" id="spA" style="margin-top:10px"><button data-a="conc" class="on">Concentration</button><button data-a="mot">Motility</button><button data-a="vit">Vitality</button><button data-a="morph">Morphology</button></div>
+     <p class="note" id="spHow"></p>
+     <div id="spConc" class="g2" style="margin-top:6px">
+      <div><label for="spDil">Dilution factor</label><input type="number" id="spDil" value="20" min="1" step="any"></div>
+      <div><label for="spSq">Square size</label><select id="spSq"><option value="0.04" selected>0.2 × 0.2 mm · 4 nL</option><option value="0.0625">0.25 × 0.25 mm · 6.25 nL</option><option value="1">1 × 1 mm · 100 nL</option><option value="0.0025">0.05 × 0.05 mm · 0.25 nL</option></select></div>
+      <div><label for="spSqN1">Squares counted, replicate 1</label><input type="number" id="spSqN1" value="25" min="1" step="1"></div>
+      <div><label for="spSqN2">Squares counted, replicate 2</label><input type="number" id="spSqN2" value="25" min="1" step="1"></div>
+     </div>
+     <div class="seg" id="spRep" style="margin-top:10px"><button data-r="0" class="on">Replicate 1</button><button data-r="1">Replicate 2</button></div>
+     <div class="big" id="spN" style="margin-top:10px"></div>
+     <div class="dprog" id="spProg"><div id="spBar"></div></div>
+     <div class="dchips" id="spChips"></div>
+     <div class="seg" id="spMode" style="margin-top:10px"><button data-v="click" class="on">Click to place</button><button data-v="keys">Keys only</button></div>
+     <div class="agree" id="spAgree"></div>
+     <div class="row" style="margin-top:8px"><button class="btn" id="spNext">Snap field (Space)</button><button class="btn" id="spUndo">Undo</button></div>
+     <h2 style="margin-top:16px">Results</h2>
+     <div class="g2"><div><label for="spVol2">Volume (mL)</label><input type="number" id="spVol2" min="0" step="0.1"></div><div><label for="spPh2">pH</label><input type="number" id="spPh2" min="5" max="10" step="0.1"></div></div>
+     <div class="tbl" style="max-height:none;border:0"><table class="spres" id="spRes"></table></div>
+     <p class="note">Lower reference limits: 5th centile of fertile men, WHO laboratory manual, 6th edition (2021). A value below a limit is not a diagnosis.</p>
+     <div class="row" style="margin-top:8px"><button class="btn pri" id="spFin">Finish and report</button></div>
+     <div class="row" style="margin-top:6px"><button class="btn danger" id="spCan">Cancel this analysis</button></div>
+    </div>
+    <div id="spDone" hidden><p class="note" id="spDoneT"></p><div class="row"><button class="btn" id="spDoneB">Open last report</button></div></div>
+    <div id="spResume" hidden><p class="note" id="spResT"></p><div class="row"><button class="btn pri" id="spResB">Resume analysis</button></div></div>
    </section>
    <section id="mdlBox" hidden>
     <h2>Classifier <small id="mdlTag"></small></h2>
@@ -407,12 +454,12 @@ const TOOLS=[
  ['text','Text annotation (T)','<path d="M5 6V4h14v2M12 4v16M9 20h6"/>','t'],0,
  ['calib','Calibrate with a known length','<path d="M3 15 15 3l6 6L9 21z"/><path d="M7 11l2 2M10 8l2 2M13 5l2 2"/>','']
 ];
-const TIPS={wbc:'Press 1–5 (0 = can’t tell) to pick the type, then click each white cell. Click a mark again to relabel it, or with the same type to remove it',pan:'Drag to pan, drag a shape to move it, scroll or pinch to zoom',line:'Drag to measure a length',arrow:'Drag to draw an arrow',polyline:'Click points, double-click or Done to finish',caliper:'Drag a reference line, then click the point to measure from',rect:'Drag to measure a rectangle',circle:'Drag from the centre outwards',polygon:'Click corners, click the first point or Done to close',contour:'Drag around the outline of an object',angle:'Click start, vertex, end',dangle:'Click two points for line 1, two for line 2',count:'Click each cell to count it in the selected class',text:'Click to place the text',calib:'Drag across a feature of the known length set in Calibration'};
+const TIPS={sp:'Press the number of a class, then click each spermatozoon. Click a mark again to relabel it, or with the same class to remove it',wbc:'Press 1–5 (0 = can’t tell) to pick the type, then click each white cell. Click a mark again to relabel it, or with the same type to remove it',pan:'Drag to pan, drag a shape to move it, scroll or pinch to zoom',line:'Drag to measure a length',arrow:'Drag to draw an arrow',polyline:'Click points, double-click or Done to finish',caliper:'Drag a reference line, then click the point to measure from',rect:'Drag to measure a rectangle',circle:'Drag from the centre outwards',polygon:'Click corners, click the first point or Done to close',contour:'Drag around the outline of an object',angle:'Click start, vertex, end',dangle:'Click two points for line 1, two for line 2',count:'Click each cell to count it in the selected class',text:'Click to place the text',calib:'Drag across a feature of the known length set in Calibration'};
 const NAMES={line:'Length',arrow:'Arrow',polyline:'Polyline',caliper:'Caliper',rect:'Rectangle',circle:'Circle',polygon:'Polygon',contour:'Contour',angle:'Angle',dangle:'Line angle',text:'Text'};
 const DRAG=['line','arrow','rect','circle','calib','caliper'],SEQ={angle:3,dangle:4,polyline:0,polygon:0};
 const ADJ0={black:0,white:255,gamma:100,b:100,c:100,s:100,sharp:0,inv:false,over:false};
 const DIFF=[{id:'neutrophil',n:'Neutrophil',a:'N',c:'#ffd400'},{id:'lymphocyte',n:'Lymphocyte',a:'L',c:'#29d3ff'},{id:'monocyte',n:'Monocyte',a:'M',c:'#b98cff'},{id:'eosinophil',n:'Eosinophil',a:'E',c:'#ff7a45'},{id:'basophil',n:'Basophil',a:'B',c:'#ff3fa4'},{id:'cant_tell',n:'Can’t tell',a:'?',c:'#c7cbd1'}];
-const MODES={diff:['','Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.'],count:['Detect cells','Detects objects into the selected class. Correct by hand with the count tool: add missed cells, select extras and press Delete.'],chamber:['Detect live / dead','Neubauer counting chamber. Detected cells are split by stain: clear cells go to Class A (live), dark trypan-blue cells to Class B (dead). Adjust by hand, then set the squares you counted.'],conf:['Measure confluency','Share of the field covered by cells, from the detection mask. Raise the threshold if gaps between cells are being filled.'],tf:['Measure transfection','Detects cells on this image (phase contrast), then classes each by its brightness in the matching fluorescence image: Class A not transfected, Class B transfected.']};
+const MODES={semen:['','Semen analysis following the WHO laboratory manual (6th edition, 2021): concentration in a counting chamber, motility on the live view, vitality (eosin-nigrosin) and morphology (strict criteria), each counted in two replicates.'],diff:['','Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.'],count:['Detect cells','Detects objects into the selected class. Correct by hand with the count tool: add missed cells, select extras and press Delete.'],chamber:['Detect live / dead','Neubauer counting chamber. Detected cells are split by stain: clear cells go to Class A (live), dark trypan-blue cells to Class B (dead). Adjust by hand, then set the squares you counted.'],conf:['Measure confluency','Share of the field covered by cells, from the detection mask. Raise the threshold if gaps between cells are being filled.'],tf:['Measure transfection','Detects cells on this image (phase contrast), then classes each by its brightness in the matching fluorescence image: Class A not transfected, Class B transfected.']};
 
 let imgs=[],cur=-1,tool='pan',cls=0,view={s:1,x:0,y:0},draft=null,drag=null,sel=null,uid=1,pol='dark',mode='count',tissueCv=null;
 const style={c:0,z:2,showM:true,tbg:true};
@@ -521,7 +568,7 @@ function redo(){const im=I();if(!im||!im.redo.length)return;if(im.field&&ds.cur)
 function nextN(){return I().items.reduce((m,x)=>Math.max(m,x.n||0),0)+1}
 function commit(it){const im=I();snap();it.id=uid++;if(it.t!=='count'&&it.t!=='text')it.n=nextN();if(it.t!=='count'){it.c=COLS[style.c]}it.z=style.z;im.items.push(it);changed()}
 function removeItem(id){const im=I();snap();im.items=im.items.filter(x=>x.id!==id);if(sel===id)sel=null;changed()}
-function changed(){draw();renderTable();renderCounts();renderRes();renderGal();const im=I();if(im&&im.field)schedField(im);renderDiff()}
+function changed(){draw();renderTable();renderCounts();renderRes();renderGal();const im=I();if(im&&im.field)schedField(im);renderDiff();renderSp()}
 
 /* ---------- view ---------- */
 function resize(){const r=viewer.getBoundingClientRect(),d=dpr();cv.width=Math.max(1,Math.round(r.width*d));cv.height=Math.max(1,Math.round(r.height*d));draw()}
@@ -577,6 +624,7 @@ function overlay(g,im,M,S,u,W,H,live){
    case 'polygon':case 'contour':{P.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));const open=it===draft&&it.t==='polygon';if(!open)g.closePath();fa();st();if(it.t==='polygon')P.forEach(dotAt);if(open&&P.length>2){g.beginPath();g.arc(P[0][0],P[0][1],7*z,0,7);g.stroke()}break}
    case 'angle':{g.moveTo(...P[0]);g.lineTo(...P[1]);if(P[2])g.lineTo(...P[2]);st();if(P[2]){const a1=Math.atan2(P[0][1]-P[1][1],P[0][0]-P[1][0]),a2=Math.atan2(P[2][1]-P[1][1],P[2][0]-P[1][0]);let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;g.beginPath();g.arc(P[1][0],P[1][1],18*z,a1,a1+d,d<0);g.stroke()}break}
    case 'dangle':{g.moveTo(...P[0]);g.lineTo(...P[1]);st();if(P[2]){g.beginPath();g.moveTo(...P[2]);g.lineTo(...(P[3]||P[2]));st()}P.forEach(dotAt);break}
+   case 'sp':{const d=(SPA[it.a]||SPA.vit).cls[it.k]||{c:'#fff',a:'?'},rr=7*z;g.strokeStyle=d.c;g.fillStyle=d.c;g.arc(P[0][0],P[0][1],rr,0,7);st();g.font=`800 ${11*z}px "Hanken Grotesk",system-ui,sans-serif`;const tw=g.measureText(d.a).width;g.fillStyle='rgba(14,16,19,.85)';g.beginPath();g.arc(P[0][0]+rr*1.3,P[0][1]-rr*1.3,7*z,0,7);g.fill();g.fillStyle=d.c;g.fillText(d.a,P[0][0]+rr*1.3-tw/2,P[0][1]-rr*1.3+3.8*z);break}
    case 'wbc':{const d=DIFF[it.k]||DIFF[5],rr=10*z;g.strokeStyle=d.c;g.fillStyle=d.c;g.arc(P[0][0],P[0][1],rr,0,7);st();g.font=`800 ${12*z}px "Hanken Grotesk",system-ui,sans-serif`;const tw=g.measureText(d.a).width;g.fillStyle='rgba(14,16,19,.85)';g.beginPath();g.arc(P[0][0]+rr*1.15,P[0][1]-rr*1.15,8*z,0,7);g.fill();g.fillStyle=d.c;g.fillText(d.a,P[0][0]+rr*1.15-tw/2,P[0][1]-rr*1.15+4.2*z);break}
    case 'count':{const rr=Math.max(6*z,it.auto?it.r*S*.9:0);g.arc(P[0][0],P[0][1],rr,0,7);st();dotAt(P[0]);break}
   }
@@ -651,6 +699,7 @@ cv.addEventListener('pointerdown',e=>{
   else{if(sel!=null){sel=null;renderTable();draw()}drag={pan:1,x:e.offsetX,y:e.offsetY,vx:view.x,vy:view.y}}
   cv.style.cursor='grabbing';return}
  if(tool==='wbc'){wbcClick(p);return}
+ if(tool==='sp'){spClick(p);return}
  if(tool==='count'){commit({t:'count',p:[p],k:cls});return}
  if(tool==='text'){const s=$('#txt').value.trim();if(!s){toast('Type the text in Annotation style first');return}commit({t:'text',p:[p],s});return}
  if(tool==='contour'){draft={t:'contour',p:[p]};drag={free:1};return}
@@ -756,7 +805,7 @@ $('#showM').addEventListener('change',e=>{style.showM=e.target.checked;draw()});
 $('#tbg').addEventListener('change',e=>{style.tbg=e.target.checked;draw()});
 
 function renderTable(){
- const im=I(),rows=im?im.items.filter(x=>x.t!=='count'&&x.t!=='wbc'):[];
+ const im=I(),rows=im?im.items.filter(x=>x.t!=='count'&&x.t!=='wbc'&&x.t!=='sp'):[];
  $('#mCount').textContent=rows.length?rows.length+' items':'';
  $('#mBody').innerHTML=rows.length?rows.map(it=>{const m=measure(it,im.cal);return `<tr data-id="${it.id}" class="${it.id===sel?'sel':''}"><td>${it.n||''}</td><td><span class="dot" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${esc(it.c||'#fff')}"></span>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td><td class="x"><button data-del="${it.id}" aria-label="Delete">✕</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Pick a tool on the left and draw on the image</td></tr>';
  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/Math.max(1,a.length-1))};
@@ -781,7 +830,7 @@ function renderRes(){
  $('#res').innerHTML=o.rows.map(r=>`<div class="${r[2]?'hero':''}"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('');
  $('#formula').innerHTML=o.f?`<div class="formula">${o.f}</div>`:'';
 }
-function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);const dm=m==='diff';$('#diffBox').hidden=!dm;$('#dfLogBox').hidden=!dm;$('#mdlBox').hidden=!dm;$('#resBox').hidden=dm;$('#clsBox').hidden=dm;$('#detBox').hidden=dm;if(dm){renderDiff();logStats();if(ds.cur)setTool('wbc')}else if(tool==='wbc')setTool('pan');$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';if(!dm)$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
+function setMode(m){mode=m;for(const b of $$('#mode button'))b.classList.toggle('on',b.dataset.m===m);const dm=m==='diff',sm=m==='semen',cm=dm||sm;$('#diffBox').hidden=!dm;$('#spBox').hidden=!sm;$('#dfLogBox').hidden=!cm;$('#mdlBox').hidden=!dm;$('#resBox').hidden=cm;$('#clsBox').hidden=cm;$('#detBox').hidden=cm;if(sm){renderSp();logStats();if(sg.cur)setTool('sp')}else if(tool==='sp')setTool('pan');if(dm){renderDiff();logStats();if(ds.cur)setTool('wbc')}else if(tool==='wbc')setTool('pan');$('#chBox').hidden=m!=='chamber';$('#tfBox').hidden=m!=='tf';if(!cm)$('#runB').textContent=MODES[m][0];$('#modeNote').textContent=MODES[m][1];
  if(m==='tf'){const im=I();if(im&&im.pair)$('#tfImg').value=im.pair}
  if(m==='chamber'||m==='tf')cls=0;
  renderCounts();renderRes();draw()}
@@ -947,13 +996,13 @@ function tplSvg(k){const r=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" he
 function reportHTML(){
  const L=imgs.filter(im=>rp.pick.includes(im.id)),now=new Date();
  const shot=im=>{const c=render(im,true),s=Math.min(1,1400/Math.max(c.width,c.height)),o=mk(Math.round(c.width*s),Math.round(c.height*s));o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.86)};
- const mt=im=>{const R=im.items.filter(x=>x.t!=='count'&&x.t!=='wbc');return R.length?`<table><tr><th>#</th><th>Type</th><th>Value</th><th>Detail</th></tr>${R.map(it=>{const m=measure(it,im.cal);return `<tr><td>${it.n||''}</td><td>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`:'<p class="mut">No measurements.</p>'};
+ const mt=im=>{const R=im.items.filter(x=>x.t!=='count'&&x.t!=='wbc'&&x.t!=='sp');return R.length?`<table><tr><th>#</th><th>Type</th><th>Value</th><th>Detail</th></tr>${R.map(it=>{const m=measure(it,im.cal);return `<tr><td>${it.n||''}</td><td>${NAMES[it.t]}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`:'<p class="mut">No measurements.</p>'};
  const cal=im=>im.cal>0?`${esc(OBJ[im.calIdx][0])} · ${im.cal.toFixed(4)} µm/px`:'Uncalibrated';
  const an=im=>{const m=im.last||'count',o=analysis(im,m),c=counts(im);if(!c.some(Boolean)&&im.cover==null)return'';return `<div class="kv">${o.rows.map(r=>`<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div>`+(o.f?`<p class="mut">${o.f}</p>`:'')};
  let body='';
  if(rp.tpl==='grid')body=`<div class="grid">${L.map(im=>`<figure><img src="${shot(im)}" alt=""><figcaption><b>${esc(im.name)}</b><br>${cal(im)} · ${im.items.filter(x=>x.t!=='count').length} measurements · ${counts(im).reduce((a,b)=>a+b,0)} counted</figcaption></figure>`).join('')}</div>`;
  if(rp.tpl==='page')body=L.map(im=>`<section class="pg"><h2>${esc(im.name)}</h2><p class="mut">${cal(im)} · ${im.w} × ${im.h} px</p><img src="${shot(im)}" alt="">${an(im)}${mt(im)}</section>`).join('');
- if(rp.tpl==='group'){const by={};for(const im of L)for(const it of im.items){if(it.t==='count'||it.t==='text'||it.t==='wbc')continue;(by[it.t]=by[it.t]||[]).push([im,it])}
+ if(rp.tpl==='group'){const by={};for(const im of L)for(const it of im.items){if(it.t==='count'||it.t==='text'||it.t==='wbc'||it.t==='sp')continue;(by[it.t]=by[it.t]||[]).push([im,it])}
   body=Object.keys(by).map(t=>`<h2>${NAMES[t]} (${by[t].length})</h2><table><tr><th>Image</th><th>#</th><th>Value</th><th>Detail</th></tr>${by[t].map(([im,it])=>{const m=measure(it,im.cal);return `<tr><td>${esc(im.name)}</td><td>${it.n||''}</td><td>${esc(m.v)}</td><td>${esc(m.d)}</td></tr>`}).join('')}</table>`).join('')||'<p class="mut">No measurements in the chosen images.</p>';
   body+=`<div class="grid g3">${L.map(im=>`<figure><img src="${shot(im)}" alt=""><figcaption>${esc(im.name)}</figcaption></figure>`).join('')}</div>`}
  if(rp.tpl==='analysis')body=L.map(im=>`<section class="pg"><h2>${esc(im.name)}</h2><p class="mut">${({count:'Cell count',chamber:'Counting chamber',conf:'Confluency',tf:'Transfection efficiency'})[im.last||'count']} · ${cal(im)}</p>${an(im)||'<p class="mut">No analysis run on this image.</p>'}<img src="${shot(im)}" alt=""></section>`).join('');
@@ -992,7 +1041,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.pop'))$('#expM').hi
 $('#expM').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;$('#expM').hidden=true;const im=I(),x=b.dataset.x;
  if(x==='csv'){if(!imgs.length)return;const q=v=>{const s=String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const L=[['image','id','type','value','detail','x_px','y_px','class','auto','calibration_um_per_px']];
-  for(const m of imgs)for(const it of m.items){if(it.t==='wbc')L.push([m.name,'','wbc',DIFF[it.k].id,'',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),DIFF[it.k].n,'no',m.cal||'']);else if(it.t==='count')L.push([m.name,'','count',it.auto?fmtArea(it.a,m.cal):'','',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),CLS[it.k].n,it.auto?'yes':'no',m.cal||'']);else{const r=measure(it,m.cal);L.push([m.name,it.n||'',NAMES[it.t],r.v,r.d,it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),'','',m.cal||''])}}
+  for(const m of imgs)for(const it of m.items){if(it.t==='sp')L.push([m.name,'','semen',it.a+':'+SPA[it.a].cls[it.k].id,'replicate '+(it.rep+1),it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),SPA[it.a].cls[it.k].n,'no',m.cal||'']);else if(it.t==='wbc')L.push([m.name,'','wbc',DIFF[it.k].id,'',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),DIFF[it.k].n,'no',m.cal||'']);else if(it.t==='count')L.push([m.name,'','count',it.auto?fmtArea(it.a,m.cal):'','',it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),CLS[it.k].n,it.auto?'yes':'no',m.cal||'']);else{const r=measure(it,m.cal);L.push([m.name,it.n||'',NAMES[it.t],r.v,r.d,it.p[0][0].toFixed(1),it.p[0][1].toFixed(1),'','',m.cal||''])}}
   save('measurements.csv',L.map(r=>r.map(q).join(',')).join('\n'));return}
  if(!im)return;const c=render(im,x!=='raw'),jpg=x==='jpg';c.toBlob(bl=>bl&&save(base_()+(x==='raw'?'':'_annotated')+(jpg?'.jpg':'.png'),bl),jpg?'image/jpeg':'image/png',.92)});
 
@@ -1001,6 +1050,10 @@ document.addEventListener('keydown',e=>{
  if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
  if(e.target.matches('input,select,textarea'))return;
  const k=e.key.toLowerCase();
+ if(mode==='semen'&&sg.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  const A=SPA[sg.a];if(/^[1-9]$/.test(e.key)&&+e.key<=A.cls.length){e.preventDefault();const c=+e.key-1;if(spKeysOnly())spTally(c);else{sg.cls=c;if(tool!=='sp')setTool('sp');renderSp()}return}
+  if(e.key===' '||k==='enter'||k==='f9'||k==='pagedown'){e.preventDefault();if(sg.a!=='mot')spNextField();return}
+ }
  if(mode==='diff'&&ds.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   if(/^[0-5]$/.test(e.key)){e.preventDefault();const c=e.key==='0'?5:+e.key-1;if(ds.keysOnly)blindAdd(c);else{ds.cls=c;if(tool!=='wbc')setTool('wbc');if(!labelFocused(c))renderDiff()}return}
   if(e.key==='Tab'&&focusedCand()){e.preventDefault();skipFocused(e.shiftKey);return}
@@ -1062,6 +1115,7 @@ function camSnap(){if(!live.on||!live.v.videoWidth)return;const c=frame(),d=new 
  im=addImage(c,`${lang==='fr'?'Capture':'Snap'} ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`,o==='custom'?{calIdx:OBJ.length-1,cal:lastCustom}:{calIdx:+o});
  try{im.camLabel=live.stream.getVideoTracks()[0].label||'USB camera'}catch(_){im.camLabel='USB camera'}
  if(mode==='diff'&&ds.cur){ensureField(im);setTimeout(renderDiff,0)}
+ if(mode==='semen'&&sg.cur&&sg.a!=='mot'){ensureField(im,sg.cur);setTimeout(renderSp,0)}
  live.n++;renderGal();const g=$('#gal');g.scrollLeft=g.scrollWidth;viewer.animate&&viewer.animate([{opacity:.4},{opacity:1}],{duration:180});return im}
 function updCamBar(){const h=!!live.hold;$('#camBack').hidden=!h;for(const id of ['#camFrz','#camSnap','#camRes','#camTL'])$(id).hidden=h}
 function goLive(){live.hold=false;live.frz=null;$('#camFrz').textContent='Freeze';updCamBar();fitLive();renderGal();if(mode==='diff')renderDiff()}
@@ -1092,15 +1146,15 @@ const dbAll=st=>dbDo(st,'readonly',o=>o.getAll()).catch(()=>[]);
 const dbClear=st=>dbDo(st,'readwrite',o=>o.clear()).catch(()=>{});
 const stamp=d=>{const p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
 function objLabel(im){return im.calIdx===OBJ.length-1?'Custom':OBJ[im.calIdx]?OBJ[im.calIdx][0].replace(' objective','').replace(' (pixels)',''):''}
-function ensureField(im){
- if(im.field||!ds.cur)return;const s=ds.cur;
- im.field='F-'+stamp(new Date())+'-'+(uid++);im.diff=s.id;im.fts=new Date().toISOString();im.fmeta={stain:s.stain,operator:s.operator};if(!im.camLabel)im.camLabel='file: '+im.name;
- s.fields.push(im.field);s.log.push({t:Date.now(),act:'field',fieldId:im.field});schedSess();
- if($('#dfAuto').checked&&!im.cands)setTimeout(()=>{if(im.cands)return;detectWBC(im);if(I()===im){draw();renderDiff()}},0);
+function ensureField(im,ss){
+ const s=ss||ds.cur;if(im.field||!s)return;const sem=s.kind==='semen';
+ im.field='F-'+stamp(new Date())+'-'+(uid++);im.diff=s.id;im.fts=new Date().toISOString();im.fmeta={stain:sem?SPA[sg.a].stain:s.stain,operator:s.operator,assessment:sem?sg.a:'wbc'};if(!im.camLabel)im.camLabel='file: '+im.name;
+ s.fields.push(im.field);s.log.push({t:Date.now(),act:'field',fieldId:im.field});sem?schedSp():schedSess();
+ if(!sem&&$('#dfAuto').checked&&!im.cands)setTimeout(()=>{if(im.cands)return;detectWBC(im);if(I()===im){draw();renderDiff()}},0);
  const pr=new Promise(res=>im.src.toBlob(b=>{im.fblob=b;res(b)},'image/png'));pend.add(pr);pr.then(()=>{pend.delete(pr);saveField(im)});im.fblobP=pr;
  saveField(im);
 }
-function fieldRec(im){return{candidates:(im.cands||[]).map(c=>({x:+c.x.toFixed(1),y:+c.y.toFixed(1),r:+c.r.toFixed(1),state:candState(im,c)})),detector:im.cands?DET_ID:null,id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,points:im.items.filter(x=>x.t==='wbc').map(it=>({x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null,pred:it.pred||null}))}}
+function fieldRec(im){return{candidates:(im.cands||[]).map(c=>({x:+c.x.toFixed(1),y:+c.y.toFixed(1),r:+c.r.toFixed(1),state:candState(im,c)})),detector:im.cands?DET_ID:null,id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,assessment:(()=>{const u=[...new Set(im.items.filter(x=>x.t==='sp').map(x=>x.a))];return u.length?u.join(','):(im.fmeta.assessment||'wbc')})(),points:im.items.filter(x=>x.t==='wbc'||x.t==='sp').map(it=>it.t==='sp'?{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:it.a+':'+SPA[it.a].cls[it.k].id,rep:it.rep+1,conf:null,pred:null}:{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null,pred:it.pred||null})}}
 async function saveField(im){if(!im.field)return;await dbPut('fields',fieldRec(im));logStats()}
 const fT=new Map();function schedField(im){clearTimeout(fT.get(im.id));fT.set(im.id,setTimeout(()=>saveField(im),250))}
 let sT=0;function schedSess(){clearTimeout(sT);sT=setTimeout(()=>{if(ds.cur)dbPut('sessions',JSON.parse(JSON.stringify(ds.cur)))},250)}
@@ -1206,7 +1260,7 @@ $('#dfExp').addEventListener('click',async()=>{
  if(pend.size){toast('Saving images, one moment…');await Promise.all([...pend])}
  const fs=(await dbAll('fields')).filter(f=>f.blob),ss=await dbAll('sessions');if(!fs.length)return;
  const enc=new TextEncoder(),files=[],now=new Date();
- const manifest={app:'LabScan',schema:1,exportedAt:now.toISOString(),lab:$('#dfLab').value.trim(),consent:true,consentRef:$('#dfRef').value.trim(),legalBasis:'Written consent of the lab (Algeria, Law 18-07); no patient identifiers; case codes not exported',classes:DIFF.map(d=>d.id),
+ const manifest={app:'LabScan',schema:1,exportedAt:now.toISOString(),lab:$('#dfLab').value.trim(),consent:true,consentRef:$('#dfRef').value.trim(),legalBasis:'Written consent of the lab (Algeria, Law 18-07); no patient identifiers; case codes not exported',classes:DIFF.map(d=>d.id).concat(...Object.entries(SPA).map(([a,o])=>o.cls.map(c=>a+':'+c.id))),
   fields:fs.map(f=>({fieldId:f.id,sessionId:f.sessionId,imageFullRes:`images/${f.id}.png`,width:f.w,height:f.h,cal:f.cal,objective:f.objective,stain:f.stain,cameraLabel:f.cameraLabel,operator:f.operator,timestamp:f.timestamp,points:f.points,consent:true})),
   sessions:ss.map(s=>({sessionId:s.id,operator:s.operator,stain:s.stain,target:s.target,status:s.status,started:s.started,finished:s.finished,fields:s.fields,keysOnlyTally:s.blind.map(b=>({cls:DIFF[b.cls].id,fieldId:b.fieldId,t:b.t})),log:s.log}))};
  files.push({name:'manifest.json',data:enc.encode(JSON.stringify(manifest,null,1))});
@@ -1214,7 +1268,7 @@ $('#dfExp').addEventListener('click',async()=>{
  save(`labscan_dataset_${stamp(now)}.zip`,zipStore(files));
 });
 $('#dfClr').addEventListener('click',e=>confirmClick(e.currentTarget,'Delete log',async()=>{if(ds.cur){toast('Finish or cancel the current count first');return}await dbClear('fields');await dbClear('sessions');for(const im of imgs){delete im.field;delete im.diff}ds.last=null;ds.resume=null;logStats();renderDiff();toast('Training log deleted from this PC')}));
-(async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open').sort((a,b)=>a.started<b.started?1:-1);if(open.length){ds.resume=open[0];renderDiff()}logStats()})();
+(async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open'&&s.kind!=='semen').sort((a,b)=>a.started<b.started?1:-1);if(open.length){ds.resume=open[0];renderDiff()}logStats()})();
 
 
 /* ---------- automatic white cell detection (image processing, no model) ---------- */
@@ -1341,6 +1395,115 @@ $('#mdlRm').addEventListener('click',e=>confirmClick(e.currentTarget,'Remove mod
 $('#mdlShow').addEventListener('change',draw);
 (async()=>{try{const r=await dbDo('models','readonly',o=>o.get('wbc'));if(r&&r.json&&r.bytes)await openModel(r.json,r.bytes)}catch(err){mdl.err='Stored model could not be loaded: '+(err&&err.message||err)}renderMdl()})();
 
+
+/* ---------- semen analysis (spermogramme), WHO laboratory manual 6th edition (2021) ---------- */
+const SPA={
+ conc:{n:'Concentration',stain:'wet preparation, counting chamber',target:200,keysDefault:false,cls:[{id:'spermatozoon',n:'Spermatozoon',a:'S',c:'#ffe600'}],
+  how:'Dilute the sample (fixative diluent), load the counting chamber, snap a field and click each spermatozoon head inside the counted squares; count at least 200 per replicate in two replicates.'},
+ mot:{n:'Motility',stain:'wet preparation, live view',target:200,keysDefault:true,cls:[{id:'progressive',n:'Progressive (PR)',a:'PR',c:'#34c759'},{id:'non_progressive',n:'Non-progressive (NP)',a:'NP',c:'#ffd400'},{id:'immotile',n:'Immotile (IM)',a:'IM',c:'#ff5a52'}],
+  how:'On the live view, press 1, 2 or 3 for each spermatozoon you assess in the field (1 progressive, 2 non-progressive, 3 immotile). Assess about 200 per replicate in two replicates, on different fields.'},
+ vit:{n:'Vitality',stain:'eosin-nigrosin',target:200,keysDefault:false,cls:[{id:'live',n:'Live (unstained)',a:'L',c:'#34c759'},{id:'dead',n:'Dead (stained)',a:'D',c:'#ff3fa4'}],
+  how:'Eosin-nigrosin smear: unstained (white) heads are live, pink or red heads are dead. Press 1 or 2, then click each spermatozoon; 200 per replicate.'},
+ morph:{n:'Morphology',stain:'Papanicolaou / Diff-Quik',target:200,keysDefault:false,cls:[{id:'normal',n:'Normal',a:'N',c:'#34c759'},{id:'head_defect',n:'Head defect',a:'H',c:'#ff7a45'},{id:'midpiece_defect',n:'Midpiece defect',a:'M',c:'#b98cff'},{id:'tail_defect',n:'Tail defect',a:'T',c:'#29d3ff'},{id:'excess_cytoplasm',n:'Excess residual cytoplasm',a:'C',c:'#ff3fa4'}],
+  how:'Stained smear, strict criteria. Press the number of the predominant finding (1 normal, 2 head, 3 midpiece, 4 tail, 5 excess residual cytoplasm), then click each spermatozoon; 200 per replicate.'}
+};
+const WHO21={vol:1.4,conc:16,total:39,totmot:42,pr:30,vit:54,normal:4,ph:7.2};
+const sg={cur:null,a:'conc',rep:0,cls:0,keys:{},last:null,resume:null};
+const spKeysOnly=()=>sg.a==='mot'||!!sg.keys[sg.a];
+let spT=0;function schedSp(){clearTimeout(spT);spT=setTimeout(()=>{if(sg.cur)dbPut('sessions',JSON.parse(JSON.stringify(sg.cur)))},250)}
+function spCounts(a,r){const s=sg.cur,n=SPA[a].cls.length,c=new Array(n).fill(0);if(!s)return c;for(const b of s.tally)if(b.a===a&&b.rep===r)c[b.k]++;for(const im of imgs)if(im.diff===s.id)for(const it of im.items)if(it.t==='sp'&&it.a===a&&it.rep===r)c[it.k]++;return c}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function spAgree(a){const c1=spCounts(a,0),c2=spCounts(a,1),n1=sum(c1),n2=sum(c2);if(!n1||!n2)return null;
+ if(a==='conc'){const lim=1.96*Math.sqrt(n1+n2),d=Math.abs(n1-n2);return{ok:d<=lim,txt:`Replicates ${n1} and ${n2}: difference ${d}, acceptable up to ${Math.floor(lim)}`}}
+ const k=a==='mot'?0:0,p1=c1[k]/n1,p2=c2[k]/n2,pm=(c1[k]+c2[k])/(n1+n2),n=Math.min(n1,n2),lim=1.96*Math.sqrt(2*pm*(1-pm)/n)*100,d=Math.abs(p1-p2)*100;
+ return{ok:d<=Math.max(lim,1),txt:`${SPA[a].cls[k].n}: ${(p1*100).toFixed(0)}% vs ${(p2*100).toFixed(0)}%, difference ${d.toFixed(0)} points, acceptable up to ${Math.max(lim,1).toFixed(0)}`}}
+function spResults(){const s=sg.cur||sg.last;if(!s)return null;const R={};
+ const cr=[0,1].map(r=>{const n=sum(spCounts('conc',r)),sq=+s.sq||0.04,ns=Math.max(1,+(r?s.sqN2:s.sqN1)||1),dil=Math.max(1,+s.dil||1);return n?n/(ns*sq*0.1)*dil*1000/1e6:null}).filter(v=>v!=null);
+ R.conc=cr.length?cr.reduce((a,b)=>a+b,0)/cr.length:null;R.concN=sum(spCounts('conc',0))+sum(spCounts('conc',1));
+ R.vol=s.vol!=null&&s.vol!==''?+s.vol:null;R.total=R.conc!=null&&R.vol!=null?R.conc*R.vol:null;R.ph=s.ph!=null&&s.ph!==''?+s.ph:null;
+ const pc=(a,idx)=>{const c=[0,1].map(r=>spCounts(a,r)),t=sum(c[0])+sum(c[1]);return t?{p:idx.reduce((x,i)=>x+c[0][i]+c[1][i],0)/t*100,n:t}:null};
+ R.pr=pc('mot',[0]);R.np=pc('mot',[1]);R.im=pc('mot',[2]);R.totmot=pc('mot',[0,1]);R.vit=pc('vit',[0]);R.normal=pc('morph',[0]);
+ R.defects=['head_defect','midpiece_defect','tail_defect','excess_cytoplasm'].map((id,i)=>[SPA.morph.cls[i+1].n,pc('morph',[i+1])]);return R}
+function spRows(R){const f=(v,d=1)=>v==null?'—':v.toFixed(d),pp=o=>o?o.p.toFixed(0)+' %':'—',nn=o=>o?o.n:'';
+ return[['Volume',R.vol==null?'—':f(R.vol,1)+' mL','',WHO21.vol+' mL',R.vol!=null&&R.vol<WHO21.vol],
+  ['pH',R.ph==null?'—':f(R.ph,1),'','≥ '+WHO21.ph,R.ph!=null&&R.ph<WHO21.ph],
+  ['Sperm concentration',R.conc==null?'—':f(R.conc,1)+' × 10⁶/mL',R.concN||'',WHO21.conc+' × 10⁶/mL',R.conc!=null&&R.conc<WHO21.conc],
+  ['Total sperm number',R.total==null?'—':f(R.total,0)+' × 10⁶',  '',WHO21.total+' × 10⁶',R.total!=null&&R.total<WHO21.total],
+  ['Progressive motility (PR)',pp(R.pr),nn(R.pr),WHO21.pr+' %',R.pr&&R.pr.p<WHO21.pr],
+  ['Total motility (PR + NP)',pp(R.totmot),nn(R.totmot),WHO21.totmot+' %',R.totmot&&R.totmot.p<WHO21.totmot],
+  ['Immotile (IM)',pp(R.im),nn(R.im),'',false],
+  ['Vitality (live)',pp(R.vit),nn(R.vit),WHO21.vit+' %',R.vit&&R.vit.p<WHO21.vit],
+  ['Normal forms',pp(R.normal),nn(R.normal),WHO21.normal+' %',R.normal&&R.normal.p<WHO21.normal]].concat(R.defects.map(([n,o])=>[n,pp(o),'','',false]))}
+function renderSp(){
+ if(mode!=='semen')return;const s=sg.cur;
+ $('#spStart').hidden=!!s;$('#spRun').hidden=!s;$('#spDone').hidden=!(sg.last&&!s);$('#spResume').hidden=!(sg.resume&&!s);
+ if(sg.last&&!s)$('#spDoneT').textContent=`Last result: ${sg.last.case} · validated by ${sg.last.operator}`;
+ if(sg.resume&&!s)$('#spResT').textContent=`Unfinished analysis ${sg.resume.case} · ${sg.resume.operator} · started ${new Date(sg.resume.started).toLocaleString()}`;
+ if(!s)return;const A=SPA[sg.a],c=spCounts(sg.a,sg.rep),n=sum(c);
+ $('#spHd').textContent=s.case;$('#spSub').textContent=`${s.operator}`+(s.abst!=null&&s.abst!==''?` · ${s.abst} d abstinence`:'');
+ for(const b of $$('#spA button'))b.classList.toggle('on',b.dataset.a===sg.a);for(const b of $$('#spRep button'))b.classList.toggle('on',+b.dataset.r===sg.rep);
+ $('#spHow').textContent=A.how;$('#spConc').hidden=sg.a!=='conc';
+ $('#spN').textContent=`${n} / ${A.target}`;$('#spBar').style.width=Math.min(100,n/A.target*100)+'%';$('#spProg').classList.toggle('full',n>=A.target);
+ $('#spChips').innerHTML=A.cls.map((d,k)=>`<button data-k="${k}" class="${k===sg.cls&&!spKeysOnly()?'on':''}"><kbd>${k+1}</kbd><span class="dot" style="background:${d.c}"></span><span class="nm">${esc(d.n)}</span><span class="ct"><b>${c[k]}</b>${n&&A.cls.length>1?'<small>'+(c[k]/n*100).toFixed(1)+'%</small>':''}</span></button>`).join('');
+ $('#spMode').hidden=sg.a==='mot';for(const b of $$('#spMode button'))b.classList.toggle('on',(b.dataset.v==='keys')===spKeysOnly());
+ const ag=spAgree(sg.a);$('#spAgree').className='agree'+(ag?ag.ok?' ok':' bad':'');$('#spAgree').textContent=ag?(ag.ok?'✓ Replicates agree. ':'✗ Replicates differ more than counting error allows: recount both. ')+ag.txt:'Count two replicates; agreement is checked automatically.';
+ $('#spNext').hidden=sg.a==='mot';$('#spNext').textContent=live.on&&live.hold?'Next field (Space)':'Snap field (Space)';$('#spNext').disabled=!live.on;
+ if(document.activeElement!==$('#spVol2'))$('#spVol2').value=s.vol??'';if(document.activeElement!==$('#spPh2'))$('#spPh2').value=s.ph??'';
+ for(const[id,k] of [['#spDil','dil'],['#spSq','sq'],['#spSqN1','sqN1'],['#spSqN2','sqN2']])if(document.activeElement!==$(id))$(id).value=s[k];
+ const R=spResults();$('#spRes').innerHTML='<tr><td><b>Parameter</b></td><td><b>Result</b></td><td><b>WHO 2021 limit</b></td></tr>'+spRows(R).map(r=>`<tr><td>${esc(r[0])}</td><td class="${r[4]?'lo':''}">${esc(r[1])}${r[4]?' ↓':''}</td><td>${esc(r[3])}</td></tr>`).join('');
+}
+function spLog(e){if(!sg.cur)return;sg.cur.log.push({t:Date.now(),a:sg.a,rep:sg.rep+1,...e});schedSp()}
+function spTally(k){const s=sg.cur;if(!s)return;const n=sum(spCounts(sg.a,sg.rep));if(n>=SPA[sg.a].target){toast(`Replicate ${sg.rep+1} already has ${SPA[sg.a].target}. Switch replicate or finish.`);return}
+ s.tally.push({a:sg.a,rep:sg.rep,k,t:Date.now()});spLog({act:'tally',cls:SPA[sg.a].cls[k].id});if(n+1===SPA[sg.a].target)toast(`Replicate ${sg.rep+1}: ${SPA[sg.a].target} counted.`);renderSp()}
+function spClick(p){const im=I(),s=sg.cur;if(!s){toast('Start a semen analysis in the Analyze tab first');return}if(sg.a==='mot'){toast('Motility is counted with the keys on the live view');return}
+ if(p[0]<0||p[1]<0||p[0]>im.w||p[1]>im.h)return;ensureField(im,s);const tol=12/view.s;let hit=null,bd=tol;
+ for(const it of im.items)if(it.t==='sp'&&it.a===sg.a){const d=dist(p,it.p[0]);if(d<bd){bd=d;hit=it}}
+ const L={fieldId:im.field,x:+p[0].toFixed(1),y:+p[1].toFixed(1)};
+ if(hit){snap();if(hit.k===sg.cls&&hit.rep===sg.rep){im.items=im.items.filter(x=>x!==hit);spLog({...L,act:'remove',cls:SPA[sg.a].cls[hit.k].id})}else{spLog({...L,act:'relabel',cls:SPA[sg.a].cls[sg.cls].id,prev:SPA[sg.a].cls[hit.k].id});hit.k=sg.cls;hit.rep=sg.rep}}
+ else{const n=sum(spCounts(sg.a,sg.rep));if(n>=SPA[sg.a].target){toast(`Replicate ${sg.rep+1} already has ${SPA[sg.a].target}. Switch replicate or finish.`);return}
+  snap();im.items.push({id:uid++,t:'sp',a:sg.a,rep:sg.rep,k:sg.cls,p:[[p[0],p[1]]]});spLog({...L,act:'add',cls:SPA[sg.a].cls[sg.cls].id});if(n+1===SPA[sg.a].target)toast(`Replicate ${sg.rep+1}: ${SPA[sg.a].target} counted.`)}
+ changed()}
+function spNextField(){if(!live.on){toast('Open the live camera to snap fields, or open images and click the cells');return}if(live.hold){goLive();renderSp();return}const im=camSnap();if(!im)return;select(imgs.indexOf(im),true);setTool('sp');renderSp()}
+function spStart(){const cs=$('#spCase').value.trim(),op=$('#spOp').value.trim();if(!cs){toast('Enter the case code');return}if(!op){toast('Enter the operator who validates the result');return}lsSet('ls-op',op);
+ const now=new Date();sg.cur={id:'SP-'+stamp(now),kind:'semen',case:cs,operator:op,abst:$('#spAbst').value,vol:$('#spVol').value,ph:$('#spPh').value,dil:20,sq:0.04,sqN1:25,sqN2:25,status:'open',started:now.toISOString(),finished:null,fields:[],tally:[],log:[{t:Date.now(),act:'start'}]};
+ sg.a='conc';sg.rep=0;sg.cls=0;sg.last=null;sg.resume=null;for(const id of ['#spCase','#spAbst','#spVol','#spPh'])$(id).value='';schedSp();setTool('sp');renderSp()}
+function spClose(st){const s=sg.cur;if(!s)return;s.status=st;s.finished=new Date().toISOString();s.log.push({t:Date.now(),act:st});for(const im of imgs)if(im.diff===s.id&&im.field)saveField(im);dbPut('sessions',JSON.parse(JSON.stringify(s)));if(live.on&&live.hold)goLive();sg.cur=null;if(tool==='sp')setTool('pan');return s}
+function spFinish(){const s=sg.cur;if(!s)return;const R=spResults();if(R.conc==null&&!R.pr&&!R.vit&&!R.normal){toast('Nothing counted yet');return}
+ const snapS=JSON.parse(JSON.stringify(s));snapS.R=R;snapS.agree=Object.fromEntries(Object.keys(SPA).map(a=>[a,spAgree(a)]));spClose('done');sg.last=snapS;renderSp();logStats();openSpReport(snapS)}
+function spReportHTML(r){const R=r.R,d=new Date(r.finished||Date.now()),rows=spRows(R);
+ const css=`.rep{font:14px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#121418;background:#fff;max-width:780px;margin:0 auto;padding:36px 40px}.rep h1{font-size:26px;margin:0}.rep .meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 20px;border-top:3px solid #121418;border-bottom:1px solid #e3e5e9;padding:10px 0;margin:14px 0;font-size:13px}.rep .meta b{display:block;font-size:11.5px;color:#5d636e;font-weight:600}.rep table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}.rep th,.rep td{text-align:left;padding:7px 9px;border-bottom:1px solid #e3e5e9}.rep th{background:#f3f4f6;font-size:12px}.rep td:nth-child(n+2),.rep th:nth-child(n+2){text-align:right}.rep .lo{font-weight:700}.rep .val{margin:18px 0 6px;font-weight:700;font-size:15px}.rep .mut{color:#5d636e;font-size:12.5px}@media(max-width:600px){.rep{padding:20px 16px}}`;
+ const ag=Object.entries(r.agree||{}).filter(([,v])=>v).map(([a,v])=>`${SPA[a].n}: ${v.ok?'replicates agree':'replicates differ, recount advised'}`).join(' · ');
+ const inner=`<div class="rep"><h1>Semen analysis</h1><div class="meta"><span><b>Case code</b>${esc(r.case)}</span><span><b>Date</b>${esc(d.toLocaleString())}</span><span><b>Operator</b>${esc(r.operator)}</span>${r.abst!==''&&r.abst!=null?`<span><b>Abstinence</b>${esc(r.abst)} d</span>`:''}</div>
+<table><thead><tr><th>Parameter</th><th>Result</th><th>Counted</th><th>WHO 2021 lower reference limit</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x[0])}</td><td class="${x[4]?'lo':''}">${esc(x[1])}${x[4]?' ↓':''}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td></tr>`).join('')}</tbody></table>
+<p class="mut">↓ below the lower reference limit. Lower reference limits: 5th centile of fertile men, WHO laboratory manual for the examination and processing of human semen, 6th edition (2021). A value below a limit is not a diagnosis of infertility. Morphology: predominant finding per spermatozoon, strict criteria.</p>
+${ag?`<p class="mut">${esc(ag)}</p>`:''}
+<p class="val">Semen analysis — manual count — validated by ${esc(r.operator)}</p>
+<p class="mut">Counting assistance. The spermatozoa were assessed and the result validated by the operator named above. This is not a diagnosis.</p></div>`;
+ return{css,inner}}
+function openSpReport(r){let{css,inner}=spReportHTML(r);if(lang==='fr'){const t=document.createElement('div');t.innerHTML=inner;walkTr(t);inner=t.innerHTML}
+ openModal('Semen analysis',`<div class="row" style="margin-bottom:12px"><button class="btn pri" id="srSave">Save report (HTML)</button></div><div class="prev"><div id="srPrev"></div></div>`);
+ $('#srPrev').attachShadow({mode:'open'}).innerHTML=`<style>${css}</style>${inner}`;
+ $('#srSave').addEventListener('click',()=>save(`semen_${r.case.replace(/[^\w\-]+/g,'_')}.html`,`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.case)}</title><style>body{margin:0;background:#e9ebee}${css}</style></head><body>${inner}</body></html>`))}
+async function spResume(){const s=sg.resume;if(!s)return;const fs=(await dbAll('fields')).filter(f=>f.sessionId===s.id);let last=null;
+ for(const f of fs){if(!f.blob)continue;try{const bm=await createImageBitmap(f.blob),c=mk(f.w,f.h);c.getContext('2d').drawImage(bm,0,0);const ci=OBJ.findIndex(o=>o[0].replace(' objective','').replace(' (pixels)','')===f.objective);const im=addImage(c,f.imageName,{calIdx:ci>=0?ci:OBJ.length-1,cal:f.cal||0});
+  Object.assign(im,{field:f.id,diff:s.id,fblob:f.blob,fts:f.timestamp,camLabel:f.cameraLabel,fmeta:{stain:f.stain,operator:f.operator,assessment:f.assessment}});
+  im.items=f.points.filter(q=>q.cls.includes(':')).map(q=>{const[a,id]=q.cls.split(':');return{id:uid++,t:'sp',a,rep:(q.rep||1)-1,k:Math.max(0,SPA[a].cls.findIndex(c=>c.id===id)),p:[[q.x,q.y]]}});last=im}catch(_){}}
+ sg.cur=s;sg.resume=null;s.log.push({t:Date.now(),act:'resume'});schedSp();if(last)select(imgs.indexOf(last));setTool('sp');renderSp();renderGal()}
+$('#spGo').addEventListener('click',spStart);
+$('#spA').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;sg.a=b.dataset.a;sg.cls=0;if(sg.a==='mot'&&live.on&&live.hold)goLive();setTool('sp');renderSp()});
+$('#spRep').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;sg.rep=+b.dataset.r;renderSp()});
+$('#spChips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=+b.dataset.k;if(spKeysOnly())spTally(k);else{sg.cls=k;setTool('sp');renderSp()}});
+$('#spMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sg.keys[sg.a]=b.dataset.v==='keys';renderSp()});
+$('#spNext').addEventListener('click',spNextField);
+$('#spUndo').addEventListener('click',()=>{const s=sg.cur;if(!s)return;if(spKeysOnly()){for(let i=s.tally.length-1;i>=0;i--)if(s.tally[i].a===sg.a&&s.tally[i].rep===sg.rep){const b=s.tally.splice(i,1)[0];spLog({act:'untally',cls:SPA[sg.a].cls[b.k].id});break}renderSp()}else undo()});
+for(const[id,k] of [['#spVol2','vol'],['#spPh2','ph'],['#spDil','dil'],['#spSq','sq'],['#spSqN1','sqN1'],['#spSqN2','sqN2']])$(id).addEventListener('input',e=>{if(!sg.cur)return;sg.cur[k]=e.target.value;schedSp();renderSp()});
+$('#spFin').addEventListener('click',spFinish);
+$('#spCan').addEventListener('click',e=>confirmClick(e.currentTarget,'Cancel this analysis',()=>{spClose('cancelled');renderSp();logStats();toast('Analysis cancelled. Its labelled fields stay in the training log.')}));
+$('#spResB').addEventListener('click',spResume);
+$('#spDoneB').addEventListener('click',()=>sg.last&&openSpReport(sg.last));
+$('#spOp').value=lsGet('ls-op');
+(async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open'&&s.kind==='semen').sort((a,b)=>a.started<b.started?1:-1);if(open.length){sg.resume=open[0];renderSp()}})();
+
 /* ---------- language (EN / FR) ---------- */
 const FR={
 'Lab imaging workbench':'Atelier d\u2019imagerie de laboratoire','Live camera':'Caméra en direct','Files':'Fichiers','Combine':'Combiner','Report':'Rapport','Export ▾':'Exporter ▾','Open images':'Ouvrir des images','Language':'Langue',
@@ -1364,7 +1527,7 @@ const FR={
 'Total cells':'Cellules totales','Density':'Densité','Viability':'Viabilité','Live cells / mL':'Cellules vivantes / mL','Total cells / mL':'Cellules totales / mL','Covered area':'Aire couverte','Field area':'Aire du champ','Cells counted':'Cellules comptées','Transfection efficiency':'Efficacité de transfection',
 'live':'vivantes','dead':'mortes','transfected':'transfectées','not transfected':'non transfectées',
 'Histogram':'Histogramme','RGB':'RVB','grey':'gris','Min / Max':'Min / Max','Best fit':'Ajustement optimal','Black':'Noir','White':'Blanc','Gamma':'Gamma','Adjust':'Réglages','Brightness':'Luminosité','Contrast':'Contraste','Saturation':'Saturation','Sharpness':'Netteté','Invert':'Inverser','Over-exposure indicator':'Indicateur de surexposition','Reset image':'Réinitialiser l\u2019image','Image comparison':'Comparaison d\u2019images','Compare with':'Comparer avec','None':'Aucune','Split':'Séparation','Image info':'Infos image','Size':'Taille','File':'Fichier','Field of view':'Champ de vue','Added':'Ajoutée','Generated sample':'Échantillon généré','Created here':'Créée ici',
-'Close':'Fermer','Classifier':'Classifieur','Show the model’s suggestion on each detected cell':'Afficher la suggestion du modèle sur chaque cellule détectée','Install model…':'Installer un modèle…','Replace model…':'Remplacer le modèle…','Remove model':'Retirer le modèle','No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.':'Aucun classifieur installé. Le comptage est entièrement manuel. Installez un wbc.onnx entraîné avec son wbc.json.','STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'MODÈLE FACTICE : poids sans signification, uniquement pour tester l’application. Ne jamais l’utiliser pour compter.','Select both files together: wbc.onnx and wbc.json':'Sélectionnez les deux fichiers ensemble : wbc.onnx et wbc.json','Model removed. Counting is fully manual.':'Modèle retiré. Le comptage est entièrement manuel.','wbc.onnx does not match the sha256 written in wbc.json':'wbc.onnx ne correspond pas au sha256 indiqué dans wbc.json','0 Can’t tell · to confirm':'0 Indéterminée · à valider','Find white cells automatically':'Trouver les leucocytes automatiquement','Find white cells on this field':'Trouver les leucocytes sur ce champ','Sample blood smear':'Échantillon frottis sanguin','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
+'Close':'Fermer','Spermogramme':'Spermogramme','New semen analysis':'Nouveau spermogramme','Abstinence (days)':'Abstinence (jours)','Volume (mL)':'Volume (mL)','pH':'pH','No patient names: use the lab’s own case code. Volume and pH can be filled in later.':'Pas de nom de patient : utilisez le code dossier du laboratoire. Volume et pH peuvent être saisis plus tard.','Start analysis':'Commencer l’analyse','Concentration':'Concentration','Motility':'Mobilité','Vitality':'Vitalité','Morphology':'Morphologie','Dilution factor':'Facteur de dilution','Square size':'Taille des carrés','Squares counted, replicate 1':'Carrés comptés, réplicat 1','Squares counted, replicate 2':'Carrés comptés, réplicat 2','Replicate 1':'Réplicat 1','Replicate 2':'Réplicat 2','Results':'Résultats','Parameter':'Paramètre','Result':'Résultat','WHO 2021 limit':'Limite OMS 2021','Counted':'Compté','WHO 2021 lower reference limit':'Limite inférieure de référence OMS 2021','Lower reference limits: 5th centile of fertile men, WHO laboratory manual, 6th edition (2021). A value below a limit is not a diagnosis.':'Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic.','Cancel this analysis':'Annuler cette analyse','Resume analysis':'Reprendre l’analyse','Semen analysis':'Spermogramme','Spermatozoon':'Spermatozoïde','Progressive (PR)':'Progressifs (PR)','Non-progressive (NP)':'Non progressifs (NP)','Immotile (IM)':'Immobiles (IM)','Live (unstained)':'Vivants (non colorés)','Dead (stained)':'Morts (colorés)','Normal':'Normaux','Head defect':'Anomalie de la tête','Midpiece defect':'Anomalie de la pièce intermédiaire','Tail defect':'Anomalie du flagelle','Excess residual cytoplasm':'Excès de cytoplasme résiduel','Volume':'Volume','Sperm concentration':'Concentration','Total sperm number':'Numération totale','Progressive motility (PR)':'Mobilité progressive (PR)','Total motility (PR + NP)':'Mobilité totale (PR + NP)','Vitality (live)':'Vitalité (vivants)','Normal forms':'Formes typiques','Count two replicates; agreement is checked automatically.':'Comptez deux réplicats ; leur concordance est vérifiée automatiquement.','Motility is counted with the keys on the live view':'La mobilité se compte avec les touches sur l’image en direct','Start a semen analysis in the Analyze tab first':'Commencez d’abord un spermogramme dans l’onglet Analyser','Nothing counted yet':'Rien n’a encore été compté','Analysis cancelled. Its labelled fields stay in the training log.':'Analyse annulée. Ses champs étiquetés restent dans le journal.','Open images and click the cells':'Ouvrez des images et cliquez les cellules','Open the live camera to snap fields, or open images and click the cells':'Ouvrez la caméra pour capturer des champs, ou ouvrez des images et cliquez les cellules','Press the number of a class, then click each spermatozoon. Click a mark again to relabel it, or with the same class to remove it':'Appuyez sur le numéro d’une classe, puis cliquez chaque spermatozoïde. Recliquez une marque pour la reclasser, ou avec la même classe pour la retirer','Semen analysis following the WHO laboratory manual (6th edition, 2021): concentration in a counting chamber, motility on the live view, vitality (eosin-nigrosin) and morphology (strict criteria), each counted in two replicates.':'Spermogramme selon le manuel de laboratoire de l’OMS (6e édition, 2021) : concentration en cellule de comptage, mobilité sur l’image en direct, vitalité (éosine-nigrosine) et morphologie (critères stricts), chacune comptée en deux réplicats.','Dilute the sample (fixative diluent), load the counting chamber, snap a field and click each spermatozoon head inside the counted squares; count at least 200 per replicate in two replicates.':'Diluez l’échantillon (diluant fixateur), chargez la cellule de comptage, capturez un champ et cliquez chaque tête de spermatozoïde dans les carrés comptés ; au moins 200 par réplicat, deux réplicats.','On the live view, press 1, 2 or 3 for each spermatozoon you assess in the field (1 progressive, 2 non-progressive, 3 immotile). Assess about 200 per replicate in two replicates, on different fields.':'Sur l’image en direct, appuyez sur 1, 2 ou 3 pour chaque spermatozoïde évalué (1 progressif, 2 non progressif, 3 immobile). Environ 200 par réplicat, deux réplicats, sur des champs différents.','Eosin-nigrosin smear: unstained (white) heads are live, pink or red heads are dead. Press 1 or 2, then click each spermatozoon; 200 per replicate.':'Frottis éosine-nigrosine : têtes non colorées (blanches) = vivants, têtes roses ou rouges = morts. Appuyez sur 1 ou 2, puis cliquez chaque spermatozoïde ; 200 par réplicat.','Stained smear, strict criteria. Press the number of the predominant finding (1 normal, 2 head, 3 midpiece, 4 tail, 5 excess residual cytoplasm), then click each spermatozoon; 200 per replicate.':'Frottis coloré, critères stricts. Appuyez sur le numéro de l’anomalie prédominante (1 normal, 2 tête, 3 pièce intermédiaire, 4 flagelle, 5 excès de cytoplasme résiduel), puis cliquez chaque spermatozoïde ; 200 par réplicat.','↓ below the lower reference limit. Lower reference limits: 5th centile of fertile men, WHO laboratory manual for the examination and processing of human semen, 6th edition (2021). A value below a limit is not a diagnosis of infertility. Morphology: predominant finding per spermatozoon, strict criteria.':'↓ sous la limite inférieure de référence. Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS pour l’examen et le traitement du sperme humain, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic d’infertilité. Morphologie : anomalie prédominante par spermatozoïde, critères stricts.','Counting assistance. The spermatozoa were assessed and the result validated by the operator named above. This is not a diagnosis.':'Aide au comptage. Les spermatozoïdes ont été évalués et le résultat validé par l’opérateur ci-dessus. Ceci n’est pas un diagnostic.','Abstinence':'Abstinence','Classifier':'Classifieur','Show the model’s suggestion on each detected cell':'Afficher la suggestion du modèle sur chaque cellule détectée','Install model…':'Installer un modèle…','Replace model…':'Remplacer le modèle…','Remove model':'Retirer le modèle','No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.':'Aucun classifieur installé. Le comptage est entièrement manuel. Installez un wbc.onnx entraîné avec son wbc.json.','STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'MODÈLE FACTICE : poids sans signification, uniquement pour tester l’application. Ne jamais l’utiliser pour compter.','Select both files together: wbc.onnx and wbc.json':'Sélectionnez les deux fichiers ensemble : wbc.onnx et wbc.json','Model removed. Counting is fully manual.':'Modèle retiré. Le comptage est entièrement manuel.','wbc.onnx does not match the sha256 written in wbc.json':'wbc.onnx ne correspond pas au sha256 indiqué dans wbc.json','0 Can’t tell · to confirm':'0 Indéterminée · à valider','Find white cells automatically':'Trouver les leucocytes automatiquement','Find white cells on this field':'Trouver les leucocytes sur ce champ','Sample blood smear':'Échantillon frottis sanguin','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
 'Neutrophil':'Neutrophile','Lymphocyte':'Lymphocyte','Monocyte':'Monocyte','Eosinophil':'Éosinophile','Basophil':'Basophile','Can’t tell':'Indéterminée',
 'Training log':'Journal d’apprentissage','Stays on this PC. Every field keeps its full-resolution image and each labelled cell, ready to train and check the classifier later.':'Reste sur ce PC. Chaque champ garde son image pleine résolution et chaque cellule étiquetée, pour entraîner et vérifier le classifieur plus tard.','Lab name':'Nom du laboratoire','Consent reference':'Référence du consentement','Signed agreement no.':'N° de convention signée','The lab has given written consent to export these images (Law 18-07)':'Le laboratoire a donné son consentement écrit à l’export de ces images (loi 18-07)','Export dataset (.zip)':'Exporter le jeu de données (.zip)','Delete log':'Supprimer le journal',
 'Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.':'Formule leucocytaire manuelle. Capturez un champ (Espace ou pédale), appuyez sur 1–5 pour le type (0 = indéterminée), cliquez chaque leucocyte, puis Espace pour le champ suivant.',
@@ -1391,6 +1554,14 @@ const FRX=[
  [/^This count: model agreed with you on (\d+) of (\d+) cells(?: \((\d+)%\))?(?:, unsure on (\d+))?$/,(a,b,c,d)=>`Ce comptage : le modèle était d’accord sur ${a} cellules sur ${b}`+(c?` (${c} %)`:'')+(d?`, incertain sur ${d}`:'')],
  [/^Model installed: (.+)$/,a=>'Modèle installé : '+a],
  [/^(\d) (Neutrophil|Lymphocyte|Monocyte|Eosinophil|Basophil) (\d+)% · to confirm$/,(a,b,c)=>`${a} ${FR[b]} ${c} % · à valider`],
+ [/^Replicates (\d+) and (\d+): difference (\d+), acceptable up to (\d+)$/,(a,b,c,d)=>`Réplicats ${a} et ${b} : écart ${c}, acceptable jusqu’à ${d}`],
+ [/^(.+): (\d+)% vs (\d+)%, difference (\d+) points, acceptable up to (\d+)$/,(a,b,c,d,e)=>`${tk(a)} : ${b} % contre ${c} %, écart ${d} points, acceptable jusqu’à ${e}`],
+ [/^✓ Replicates agree\. (.+)$/,a=>'✓ Réplicats concordants. '+tk(a)],[/^✗ Replicates differ more than counting error allows: recount both\. (.+)$/,a=>'✗ Écart supérieur à l’erreur de comptage : recomptez les deux réplicats. '+tk(a)],
+ [/^Replicate (\d) already has (\d+)\. Switch replicate or finish\.$/,(a,b)=>`Le réplicat ${a} compte déjà ${b}. Changez de réplicat ou terminez.`],[/^Replicate (\d): (\d+) counted\.$/,(a,b)=>`Réplicat ${a} : ${b} comptés.`],
+ [/^(\d+) d abstinence$/,a=>`${a} j d’abstinence`],[/^Unfinished analysis (.+) · started (.+)$/,(a,b)=>`Analyse inachevée ${a} · commencée le ${b}`],[/^Last result: (.+) · validated by (.+)$/,(a,b)=>`Dernier résultat : ${a} · validé par ${b}`],
+ [/^Semen analysis — manual count — validated by (.+)$/,a=>`Spermogramme — comptage manuel — validé par ${a}`],
+ [/^(\d+(?:\.\d+)?) d$/,a=>a+' j'],[/^≥ (.+)$/,a=>'≥ '+a],
+ [/^(Concentration|Motility|Vitality|Morphology): (replicates agree|replicates differ, recount advised)$/,(a,b)=>`${FR[a]} : ${b==='replicates agree'?'réplicats concordants':'réplicats discordants, recomptage conseillé'}`],
  [/^(\d+) white cells found$/,a=>`${a} leucocytes trouvés`],
  [/^(\d+) detected cells? left: press 1–5 or 0 to label the highlighted one, Tab to skip it, or click any cell\.$/,a=>`${a} leucocyte(s) détecté(s) restant(s) : 1–5 ou 0 pour classer celui en surbrillance, Tab pour l’ignorer, ou cliquez une cellule.`],
  [/^(\d+) fields? · (\d+) labelled cells?(?: \((\d+) can’t tell\))?$/,(a,b,c)=>`${a} champs · ${b} cellules étiquetées`+(c?` (${c} indéterminées)`:'')],

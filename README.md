@@ -43,6 +43,19 @@ The daily manual differential, done on screen instead of a mechanical tally coun
 
 Counter mode claims the digit keys and Space/Enter/F9/Page Down, so a foot pedal snaps fields instead of creating stray images. "Keys only" mode keeps a plain tally without positions.
 
+## Spermogramme (semen analysis)
+
+Analyze → **Spermogramme**, following the WHO laboratory manual, 6th edition (2021). Case code and operator only, no patient name; abstinence, volume and pH entered by hand.
+
+| Assessment | How it is counted | Keys |
+|---|---|---|
+| Concentration | Snap the counting chamber, click each head in the counted squares; dilution, square size and squares per replicate set the volume | 1 |
+| Motility | Keys only, on the live view (Space never snaps here) | 1 PR · 2 NP · 3 IM |
+| Vitality (eosin-nigrosin) | Click each spermatozoon, or keys only | 1 live · 2 dead |
+| Morphology (strict criteria) | Click each spermatozoon; predominant finding | 1 normal · 2 head · 3 midpiece · 4 tail · 5 excess residual cytoplasm |
+
+Every assessment is counted in **two replicates** (200 each) and their agreement is checked against counting error: Poisson for concentration (difference ≤ 1.96·√(N₁+N₂)), binomial for proportions. The live results table shows concentration, total sperm number, PR, total motility, vitality and normal forms beside the **WHO 2021 lower reference limits** (volume 1.4 mL, 16 × 10⁶/mL, 39 × 10⁶, total motility 42 %, PR 30 %, vitality 54 %, normal forms 4 %, pH 7.2), marking values below a limit with ↓. The report states that these limits are the 5th centile of fertile men and that a value below a limit is not a diagnosis, and ends *"Semen analysis — manual count — validated by …"*. Clicked spermatozoa (concentration, vitality, morphology) go to the training log with their field images, labelled `assessment:class` and replicate.
+
 ### Automatic white cell detection
 
 Each snapped field is scanned for violet nuclei (per-field threshold, sizes from the calibration, lobes of one cell merged) and every candidate gets a dashed ring. Press 1–5 or 0 to label the highlighted ring and jump to the next; Tab skips a false ring; clicking anywhere still adds a cell the detector missed. A ring is only a candidate: nothing is counted until the technician's key says so. Detection is tuned to over-detect rather than miss. Its candidates (labelled, skipped) are stored with each field.
