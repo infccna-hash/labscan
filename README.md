@@ -12,7 +12,7 @@ Download from the [Releases page](https://github.com/infccna-hash/labscan/releas
 |---|---|---|
 | Windows 10/11 | `LabScan-<version>-win-x64.exe` | Run it, choose the folder, done. Start-menu and desktop shortcuts are created. |
 | Linux (Ubuntu, Debian, Mint) | `LabScan-<version>-linux-amd64.deb` | `sudo apt install ./LabScan-*.deb`, then open LabScan from the menu. |
-| Any Linux | `LabScan-<version>-linux-x86_64.AppImage` | `chmod +x LabScan-*.AppImage` and run it. No install needed. On **Ubuntu 24.04 or newer** the system blocks Chromium's sandbox for AppImages, so LabScan starts without it and says so: **use the .deb there** for full protection. |
+| Any Linux | `LabScan-<version>-linux-x86_64.AppImage` | `chmod +x LabScan-*.AppImage` and run it. No install needed. On **Ubuntu 24.04 or newer**, AppImages first need FUSE 2: `sudo apt install libfuse2t64` (older Ubuntu: `libfuse2`). The system also blocks Chromium's sandbox for AppImages, so LabScan starts without it and says so: **use the .deb there** for full protection. |
 
 The installers are not code-signed yet, so Windows SmartScreen may say "unknown publisher": click **More info → Run anyway**.
 

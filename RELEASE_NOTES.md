@@ -20,7 +20,7 @@
 |---|---|
 | Windows 10/11 | `LabScan-…-win-x64.exe` — lancez-le, choisissez le dossier. Pas besoin de droits administrateur. |
 | Ubuntu / Debian / Mint | `LabScan-…-linux-amd64.deb` — `sudo apt install ./LabScan-*.deb` |
-| Tout Linux | `LabScan-…-linux-x86_64.AppImage` — `chmod +x`, puis lancez-le. Sur **Ubuntu 24.04 ou plus récent**, le système bloque le bac à sable Chromium des AppImage : LabScan démarre sans lui et l'indique. **Préférez le .deb** sur ces versions. |
+| Tout Linux | `LabScan-…-linux-x86_64.AppImage` — `chmod +x`, puis lancez-le. Sur **Ubuntu 24.04 ou plus récent**, installez d'abord FUSE 2 : `sudo apt install libfuse2t64` (Ubuntu plus ancien : `libfuse2`) ; le système y bloque aussi le bac à sable Chromium des AppImage : LabScan démarre sans lui et l'indique. **Préférez le .deb** sur ces versions. |
 
 Les installateurs ne sont **pas encore signés**. Windows peut afficher « éditeur inconnu » : cliquez **Informations complémentaires → Exécuter quand même**. Vérifiez le fichier téléchargé avec les sommes SHA256 ci-dessous (`certutil -hashfile <fichier> SHA256` sous Windows, `sha256sum <fichier>` sous Linux).
 
