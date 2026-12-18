@@ -337,6 +337,24 @@ td.x button:hover{color:var(--bad);background:#fdecec}
      <div class="dchips" id="spChips"></div>
      <div class="seg" id="spMode" style="margin-top:10px"><button data-v="click" class="on">Click to place</button><button data-v="keys">Keys only</button></div>
      <div class="agree" id="spAgree"></div>
+     <label class="tog" id="spAutoL"><input type="checkbox" id="spAuto" checked> Find spermatozoa automatically</label>
+     <div class="row" style="margin-top:6px"><button class="btn sm" id="spDet">Find spermatozoa on this field</button><button class="btn sm" id="spSamples">Add synthetic samples</button></div>
+     <div id="casaBox" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <h2>Automatic motility (CASA)</h2>
+      <div class="g2">
+       <div><label for="casaObj">Objective of the clip</label><select id="casaObj"></select></div>
+       <div><label for="casaDur">Clip length</label><select id="casaDur"><option value="1">1 s</option><option value="2">2 s</option><option value="3">3 s</option></select></div>
+       <div><label for="casaPrV">Progressive if VAP ≥ (µm/s)</label><input type="number" id="casaPrV" value="25" min="1" step="1"></div>
+       <div><label for="casaPrS">and STR ≥ (%)</label><input type="number" id="casaPrS" value="80" min="1" max="100" step="1"></div>
+       <div><label for="casaImV">Immotile if VAP &lt; (µm/s)</label><input type="number" id="casaImV" value="4" min="0" step="0.5"></div>
+       <div><label for="casaDepth">Chamber depth (µm)</label><input type="number" id="casaDepth" value="20" min="1" step="1"></div>
+      </div>
+      <p class="note">These thresholds are adjustable defaults, not WHO values: the WHO manual does not fix CASA cut-offs. Check them against manual counts in your lab before relying on them.</p>
+      <div class="row" style="margin-top:6px"><button class="btn" id="casaLive">Analyse live camera</button><button class="btn" id="casaFileB">Analyse a video file…</button><button class="btn" id="casaDemo">Synthetic clip</button></div>
+      <input type="file" id="casaFile" accept="video/*" hidden>
+      <p class="note" id="casaSt"></p>
+      <div id="casaOut"></div>
+     </div>
      <div class="row" style="margin-top:8px"><button class="btn" id="spNext">Snap field (Space)</button><button class="btn" id="spUndo">Undo</button></div>
      <h2 style="margin-top:16px">Results</h2>
      <div class="g2"><div><label for="spVol2">Volume (mL)</label><input type="number" id="spVol2" min="0" step="0.1"></div><div><label for="spPh2">pH</label><input type="number" id="spPh2" min="5" max="10" step="0.1"></div></div>
@@ -659,7 +677,8 @@ function draw(){
  const im=I();if(!im){$('#hudCal').textContent='No image';return}
  base(ctx,im,view.x,view.y,view.s,true);
  overlay(ctx,im,toScr,view.s,1,W,H,true);
- if(mode==='diff'&&im.cands)drawCands(ctx,im);
+ if((mode==='diff'||mode==='semen')&&im.cands)drawCands(ctx,im);
+ if(mode==='semen'&&im.tracks)drawTracks(ctx,im);
  if($('#grat').checked)graticule(ctx,W,H,im);
  $('#hudCal').innerHTML=im.cal>0?'<b>'+esc(OBJ[im.calIdx][0].replace(' objective','').replace(' (calibrated)',''))+'</b> · '+esc(im.cal.toFixed(4))+' µm/px':'Uncalibrated';
  const ip=['polyline','polygon'].includes(draft&&draft.t);$('#tipDone').hidden=!ip;
@@ -1051,7 +1070,8 @@ document.addEventListener('keydown',e=>{
  if(e.target.matches('input,select,textarea'))return;
  const k=e.key.toLowerCase();
  if(mode==='semen'&&sg.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
-  const A=SPA[sg.a];if(/^[1-9]$/.test(e.key)&&+e.key<=A.cls.length){e.preventDefault();const c=+e.key-1;if(spKeysOnly())spTally(c);else{sg.cls=c;if(tool!=='sp')setTool('sp');renderSp()}return}
+  const A=SPA[sg.a];if(/^[1-9]$/.test(e.key)&&+e.key<=A.cls.length){e.preventDefault();const c=+e.key-1;if(spKeysOnly())spTally(c);else{sg.cls=c;if(tool!=='sp')setTool('sp');if(!spLabelFocused(c))renderSp()}return}
+  if(e.key==='Tab'&&focusedCand()){e.preventDefault();skipFocused(e.shiftKey);return}
   if(e.key===' '||k==='enter'||k==='f9'||k==='pagedown'){e.preventDefault();if(sg.a!=='mot')spNextField();return}
  }
  if(mode==='diff'&&ds.cur&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
@@ -1150,11 +1170,12 @@ function ensureField(im,ss){
  const s=ss||ds.cur;if(im.field||!s)return;const sem=s.kind==='semen';
  im.field='F-'+stamp(new Date())+'-'+(uid++);im.diff=s.id;im.fts=new Date().toISOString();im.fmeta={stain:sem?SPA[sg.a].stain:s.stain,operator:s.operator,assessment:sem?sg.a:'wbc'};if(!im.camLabel)im.camLabel='file: '+im.name;
  s.fields.push(im.field);s.log.push({t:Date.now(),act:'field',fieldId:im.field});sem?schedSp():schedSess();
+ if(sem&&sg.a!=='mot'&&$('#spAuto').checked&&!im.cands)setTimeout(()=>{if(im.cands)return;detectHeadsStill(im);if(I()===im){draw();renderSp()}},0);
  if(!sem&&$('#dfAuto').checked&&!im.cands)setTimeout(()=>{if(im.cands)return;detectWBC(im);if(I()===im){draw();renderDiff()}},0);
  const pr=new Promise(res=>im.src.toBlob(b=>{im.fblob=b;res(b)},'image/png'));pend.add(pr);pr.then(()=>{pend.delete(pr);saveField(im)});im.fblobP=pr;
  saveField(im);
 }
-function fieldRec(im){return{candidates:(im.cands||[]).map(c=>({x:+c.x.toFixed(1),y:+c.y.toFixed(1),r:+c.r.toFixed(1),state:candState(im,c)})),detector:im.cands?DET_ID:null,id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,assessment:(()=>{const u=[...new Set(im.items.filter(x=>x.t==='sp').map(x=>x.a))];return u.length?u.join(','):(im.fmeta.assessment||'wbc')})(),points:im.items.filter(x=>x.t==='wbc'||x.t==='sp').map(it=>it.t==='sp'?{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:it.a+':'+SPA[it.a].cls[it.k].id,rep:it.rep+1,conf:null,pred:null}:{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null,pred:it.pred||null})}}
+function fieldRec(im){return{tracks:im.tracks?im.tracks.map(t=>({id:t.id,cls:SPA.mot.cls[t.k].id,auto:!t.manual,kin:t.kin,pts:t.pts.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1),q[2]])})):null,clip:im.clip||null,candidates:(im.cands||[]).map(c=>({x:+c.x.toFixed(1),y:+c.y.toFixed(1),r:+c.r.toFixed(1),state:candState(im,c)})),detector:im.cands?DET_ID:null,id:im.field,sessionId:im.diff,imageName:im.name,blob:im.fblob||null,w:im.w,h:im.h,cal:im.cal||null,objective:objLabel(im),stain:im.fmeta.stain,cameraLabel:im.camLabel,operator:im.fmeta.operator,timestamp:im.fts,assessment:(()=>{const u=[...new Set(im.items.filter(x=>x.t==='sp').map(x=>x.a))];return u.length?u.join(','):(im.fmeta.assessment||'wbc')})(),points:im.items.filter(x=>x.t==='wbc'||x.t==='sp').map(it=>it.t==='sp'?{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:it.a+':'+SPA[it.a].cls[it.k].id,rep:it.rep+1,conf:null,pred:null}:{x:+it.p[0][0].toFixed(1),y:+it.p[0][1].toFixed(1),cls:DIFF[it.k].id,conf:null,pred:it.pred||null})}}
 async function saveField(im){if(!im.field)return;await dbPut('fields',fieldRec(im));logStats()}
 const fT=new Map();function schedField(im){clearTimeout(fT.get(im.id));fT.set(im.id,setTimeout(()=>saveField(im),250))}
 let sT=0;function schedSess(){clearTimeout(sT);sT=setTimeout(()=>{if(ds.cur)dbPut('sessions',JSON.parse(JSON.stringify(ds.cur)))},250)}
@@ -1303,7 +1324,7 @@ function detectWBC(im){
  if(ds.cur&&im.field){ds.cur.log.push({t:Date.now(),act:'detect',fieldId:im.field,detector:DET_ID,n:im.cands.length});schedSess();schedField(im)}
  return im.cands;
 }
-function candState(im,c){if(c.skip)return'skip';for(const it of im.items)if(it.t==='wbc'&&dist(it.p[0],[c.x,c.y])<c.r*.6)return'done';return'open'}
+function candState(im,c){if(c.skip)return'skip';for(const it of im.items)if((it.t==='wbc'||it.t==='sp')&&dist(it.p[0],[c.x,c.y])<c.r*.6)return'done';return'open'}
 function focusedCand(){const im=I();if(!im||!im.cands||ds.focus==null)return null;const c=im.cands.find(q=>q.id===ds.focus);return c&&candState(im,c)==='open'?c:null}
 function focusNext(im,back){const L=(im.cands||[]).filter(c=>candState(im,c)==='open');if(!L.length){ds.focus=null;return}const i=L.findIndex(c=>c.id===ds.focus);ds.focus=back?(L[(i-1+L.length)%L.length]||L[0]).id:(L.find(c=>c.id>(ds.focus||0))||L[0]).id}
 function labelFocused(k){const c=focusedCand();if(!c)return false;const im=I(),S=toScr([c.x,c.y]);const sv=ds.cls;ds.cls=k;wbcClick(toImg(S[0],S[1]));ds.cls=sv;ds.cls=k;return true}
@@ -1313,7 +1334,7 @@ function drawCands(g,im){
  for(const c of im.cands){const st=candState(im,c);if(st==='done')continue;const P=toScr([c.x,c.y]),R=c.r*view.s,foc=c.id===ds.focus&&st==='open';
   g.setLineDash(st==='skip'?[3,6]:[8,6]);g.strokeStyle=st==='skip'?'rgba(255,255,255,.35)':foc?'#ffe600':'rgba(255,255,255,.9)';g.lineWidth=foc?3.5:2;
   g.beginPath();g.arc(P[0],P[1],R,0,7);g.stroke();
-  const showS=$('#mdlShow').checked;if(foc){g.setLineDash([]);const t=showS&&c.sugLabel?c.sugLabel:'1–5';g.font='700 13px "Hanken Grotesk",system-ui';const tw=g.measureText(t).width;g.fillStyle='rgba(14,16,19,.85)';g.fillRect(P[0]-tw/2-7,P[1]-R-30,tw+14,22);g.fillStyle='#ffe600';g.fillText(t,P[0]-tw/2,P[1]-R-14)}
+  const showS=$('#mdlShow').checked;if(foc){g.setLineDash([]);const t=showS&&c.sugLabel?c.sugLabel:(mode==='semen'?'1–'+SPA[sg.a].cls.length:'1–5');g.font='700 13px "Hanken Grotesk",system-ui';const tw=g.measureText(t).width;g.fillStyle='rgba(14,16,19,.85)';g.fillRect(P[0]-tw/2-7,P[1]-R-30,tw+14,22);g.fillStyle='#ffe600';g.fillText(t,P[0]-tw/2,P[1]-R-14)}
   else if(st==='open'&&showS&&c.sugLabel){g.setLineDash([]);g.font='600 12px "Hanken Grotesk",system-ui';const tw=g.measureText(c.sugLabel).width;g.fillStyle='rgba(14,16,19,.75)';g.fillRect(P[0]-tw/2-6,P[1]-R-26,tw+12,20);g.fillStyle='#fff';g.fillText(c.sugLabel,P[0]-tw/2,P[1]-R-12)}}
  g.restore();
 }
@@ -1409,7 +1430,7 @@ const SPA={
 };
 const WHO21={vol:1.4,conc:16,total:39,totmot:42,pr:30,vit:54,normal:4,ph:7.2};
 const sg={cur:null,a:'conc',rep:0,cls:0,keys:{},last:null,resume:null};
-const spKeysOnly=()=>sg.a==='mot'||!!sg.keys[sg.a];
+const spKeysOnly=()=>sg.a==='mot'?!casaReview():!!sg.keys[sg.a];
 let spT=0;function schedSp(){clearTimeout(spT);spT=setTimeout(()=>{if(sg.cur)dbPut('sessions',JSON.parse(JSON.stringify(sg.cur)))},250)}
 function spCounts(a,r){const s=sg.cur,n=SPA[a].cls.length,c=new Array(n).fill(0);if(!s)return c;for(const b of s.tally)if(b.a===a&&b.rep===r)c[b.k]++;for(const im of imgs)if(im.diff===s.id)for(const it of im.items)if(it.t==='sp'&&it.a===a&&it.rep===r)c[it.k]++;return c}
 const sum=a=>a.reduce((x,y)=>x+y,0);
@@ -1450,18 +1471,19 @@ function renderSp(){
  $('#spNext').hidden=sg.a==='mot';$('#spNext').textContent=live.on&&live.hold?'Next field (Space)':'Snap field (Space)';$('#spNext').disabled=!live.on;
  if(document.activeElement!==$('#spVol2'))$('#spVol2').value=s.vol??'';if(document.activeElement!==$('#spPh2'))$('#spPh2').value=s.ph??'';
  for(const[id,k] of [['#spDil','dil'],['#spSq','sq'],['#spSqN1','sqN1'],['#spSqN2','sqN2']])if(document.activeElement!==$(id))$(id).value=s[k];
+ $('#spAutoL').hidden=sg.a==='mot';$('#spDet').hidden=sg.a==='mot';renderCasa();
  const R=spResults();$('#spRes').innerHTML='<tr><td><b>Parameter</b></td><td><b>Result</b></td><td><b>WHO 2021 limit</b></td></tr>'+spRows(R).map(r=>`<tr><td>${esc(r[0])}</td><td class="${r[4]?'lo':''}">${esc(r[1])}${r[4]?' ↓':''}</td><td>${esc(r[3])}</td></tr>`).join('');
 }
 function spLog(e){if(!sg.cur)return;sg.cur.log.push({t:Date.now(),a:sg.a,rep:sg.rep+1,...e});schedSp()}
 function spTally(k){const s=sg.cur;if(!s)return;const n=sum(spCounts(sg.a,sg.rep));if(n>=SPA[sg.a].target){toast(`Replicate ${sg.rep+1} already has ${SPA[sg.a].target}. Switch replicate or finish.`);return}
  s.tally.push({a:sg.a,rep:sg.rep,k,t:Date.now()});spLog({act:'tally',cls:SPA[sg.a].cls[k].id});if(n+1===SPA[sg.a].target)toast(`Replicate ${sg.rep+1}: ${SPA[sg.a].target} counted.`);renderSp()}
-function spClick(p){const im=I(),s=sg.cur;if(!s){toast('Start a semen analysis in the Analyze tab first');return}if(sg.a==='mot'){toast('Motility is counted with the keys on the live view');return}
- if(p[0]<0||p[1]<0||p[0]>im.w||p[1]>im.h)return;ensureField(im,s);const tol=12/view.s;let hit=null,bd=tol;
+function spClick(p){const im=I(),s=sg.cur;if(!s){toast('Start a semen analysis in the Analyze tab first');return}if(sg.a==='mot'){if(im&&im.tracks&&!(live.on&&!live.hold)){casaRelabel(im,p);return}toast('Motility is counted with the keys on the live view');return}
+ if(p[0]<0||p[1]<0||p[0]>im.w||p[1]>im.h)return;ensureField(im,s);let src='click';const oc=(im.cands||[]).find(c=>candState(im,c)==='open'&&dist(p,[c.x,c.y])<=c.r);if(oc){p=[oc.x,oc.y];src='detect'}const tol=12/view.s;let hit=null,bd=tol;
  for(const it of im.items)if(it.t==='sp'&&it.a===sg.a){const d=dist(p,it.p[0]);if(d<bd){bd=d;hit=it}}
  const L={fieldId:im.field,x:+p[0].toFixed(1),y:+p[1].toFixed(1)};
  if(hit){snap();if(hit.k===sg.cls&&hit.rep===sg.rep){im.items=im.items.filter(x=>x!==hit);spLog({...L,act:'remove',cls:SPA[sg.a].cls[hit.k].id})}else{spLog({...L,act:'relabel',cls:SPA[sg.a].cls[sg.cls].id,prev:SPA[sg.a].cls[hit.k].id});hit.k=sg.cls;hit.rep=sg.rep}}
  else{const n=sum(spCounts(sg.a,sg.rep));if(n>=SPA[sg.a].target){toast(`Replicate ${sg.rep+1} already has ${SPA[sg.a].target}. Switch replicate or finish.`);return}
-  snap();im.items.push({id:uid++,t:'sp',a:sg.a,rep:sg.rep,k:sg.cls,p:[[p[0],p[1]]]});spLog({...L,act:'add',cls:SPA[sg.a].cls[sg.cls].id});if(n+1===SPA[sg.a].target)toast(`Replicate ${sg.rep+1}: ${SPA[sg.a].target} counted.`)}
+  snap();im.items.push({id:uid++,t:'sp',a:sg.a,rep:sg.rep,k:sg.cls,p:[[p[0],p[1]]]});spLog({...L,act:'add',src,cls:SPA[sg.a].cls[sg.cls].id});if(src==='detect')focusNext(im);if(n+1===SPA[sg.a].target)toast(`Replicate ${sg.rep+1}: ${SPA[sg.a].target} counted.`)}
  changed()}
 function spNextField(){if(!live.on){toast('Open the live camera to snap fields, or open images and click the cells');return}if(live.hold){goLive();renderSp();return}const im=camSnap();if(!im)return;select(imgs.indexOf(im),true);setTool('sp');renderSp()}
 function spStart(){const cs=$('#spCase').value.trim(),op=$('#spOp').value.trim();if(!cs){toast('Enter the case code');return}if(!op){toast('Enter the operator who validates the result');return}lsSet('ls-op',op);
@@ -1487,6 +1509,7 @@ function openSpReport(r){let{css,inner}=spReportHTML(r);if(lang==='fr'){const t=
 async function spResume(){const s=sg.resume;if(!s)return;const fs=(await dbAll('fields')).filter(f=>f.sessionId===s.id);let last=null;
  for(const f of fs){if(!f.blob)continue;try{const bm=await createImageBitmap(f.blob),c=mk(f.w,f.h);c.getContext('2d').drawImage(bm,0,0);const ci=OBJ.findIndex(o=>o[0].replace(' objective','').replace(' (pixels)','')===f.objective);const im=addImage(c,f.imageName,{calIdx:ci>=0?ci:OBJ.length-1,cal:f.cal||0});
   Object.assign(im,{field:f.id,diff:s.id,fblob:f.blob,fts:f.timestamp,camLabel:f.cameraLabel,fmeta:{stain:f.stain,operator:f.operator,assessment:f.assessment}});
+  if(f.tracks)im.tracks=f.tracks.map(t=>({id:t.id,k:Math.max(0,SPA.mot.cls.findIndex(c=>c.id===t.cls)),manual:!t.auto,kin:t.kin,pts:t.pts}));if(f.clip)im.clip=f.clip;
   im.items=f.points.filter(q=>q.cls.includes(':')).map(q=>{const[a,id]=q.cls.split(':');return{id:uid++,t:'sp',a,rep:(q.rep||1)-1,k:Math.max(0,SPA[a].cls.findIndex(c=>c.id===id)),p:[[q.x,q.y]]}});last=im}catch(_){}}
  sg.cur=s;sg.resume=null;s.log.push({t:Date.now(),act:'resume'});schedSp();if(last)select(imgs.indexOf(last));setTool('sp');renderSp();renderGal()}
 $('#spGo').addEventListener('click',spStart);
@@ -1503,6 +1526,192 @@ $('#spResB').addEventListener('click',spResume);
 $('#spDoneB').addEventListener('click',()=>sg.last&&openSpReport(sg.last));
 $('#spOp').value=lsGet('ls-op');
 (async()=>{const ss=await dbAll('sessions');const open=ss.filter(s=>s.status==='open'&&s.kind==='semen').sort((a,b)=>a.started<b.started?1:-1);if(open.length){sg.resume=open[0];renderSp()}})();
+
+
+/* ---------- synthetic semen samples (ground truth known) ---------- */
+// Phase-contrast wet preparation at 20x (0.3225 um/px). Heads ~4.5 x 3 um, tails ~45 um.
+function semenSim(seed){
+ const R=rng(seed),W=1280,H=960,cal=0.3225,fps=25,N=30,u=1/cal; // u: px per um
+ const types=[];const n=70;for(let i=0;i<n;i++){const r=R();types.push(r<.45?'PR':r<.65?'NP':'IM')}
+ const sp=types.map((t,i)=>{const o={id:i+1,type:t,x:40+R()*(W-80),y:40+R()*(H-80),hd:R()*Math.PI*2,ph:R()*7,bcf:8+R()*6,tw:R()*7};
+  if(t==='PR'){o.v=30+R()*35;o.alh=2+R()*3;o.turn=(R()-.5)*.35}
+  else if(t==='NP'){if(R()<.6){o.v=12+R()*14;o.om=(R()<.5?-1:1)*(2.2+R()*2);o.alh=2+R()*2}else{o.v=2+R()*3;o.om=(R()-.5)*1.5;o.alh=3+R()*3}}
+  else{o.v=0;o.alh=0}
+  return o});
+ // integrate trajectories (path of the head's average position, then add lateral wobble at render time)
+ const dt=1/fps,paths=sp.map(o=>{const P=[];let x=o.x,y=o.y,h=o.hd;for(let f=0;f<N;f++){P.push([x,y,h]);
+   if(o.type==='IM'){x+=(R()-.5)*.3*u;y+=(R()-.5)*.3*u}else{h+=(o.om!=null?o.om:o.turn)*dt;x+=Math.cos(h)*o.v*dt*u;y+=Math.sin(h)*o.v*dt*u}}return P});
+ const deb=[];for(let k=0;k<45;k++)deb.push([R()*W,R()*H,1+R()*3,R()]);
+ const frames=[];
+ for(let f=0;f<N;f++){const c=mk(W,H),g=c.getContext('2d'),t=f*dt;
+  const bg=g.createRadialGradient(W/2,H/2,150,W/2,H/2,900);bg.addColorStop(0,'#8e9396');bg.addColorStop(1,'#6f7477');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  for(const[x,y,r,s]of deb){g.fillStyle=`rgba(${s<.5?60:190},${s<.5?64:194},${s<.5?68:196},.45)`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  sp.forEach((o,i)=>{const[x0,y0,h]=paths[i][f],lat=o.alh/2*u*Math.sin(2*Math.PI*o.bcf*t+o.ph),x=x0-Math.sin(h)*lat,y=y0+Math.cos(h)*lat,hl=Math.atan2(Math.sin(h),Math.cos(h))+(o.alh?.25*Math.cos(2*Math.PI*o.bcf*t+o.ph):0);
+   // tail: travelling sine wave behind the head
+   g.strokeStyle='rgba(205,210,212,.55)';g.lineWidth=1.3;g.beginPath();
+   for(let s=0;s<=45;s+=1.5){const along=-s*u,amp=Math.min(1,s/12)*2.2*u*Math.sin(s/7-2*Math.PI*(o.type==='IM'?0:o.bcf)*t+o.tw),px=x+Math.cos(hl)*along-Math.sin(hl)*amp,py=y+Math.sin(hl)*along+Math.cos(hl)*amp;s?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();
+   g.save();g.translate(x,y);g.rotate(hl);g.fillStyle='rgba(30,33,36,.55)';g.beginPath();g.ellipse(0,0,2.25*u+2,1.5*u+2,0,0,7);g.fill();
+   const gr=g.createRadialGradient(-1,-1,1,0,0,2.25*u);gr.addColorStop(0,'#f2f4f4');gr.addColorStop(1,'#bfc5c7');g.fillStyle=gr;g.beginPath();g.ellipse(0,0,2.25*u,1.5*u,0,0,7);g.fill();g.restore()});
+  noise(g,W,H,9,R);frames.push(c)}
+ const truth={n,PR:types.filter(t=>t==='PR').length,NP:types.filter(t=>t==='NP').length,IM:types.filter(t=>t==='IM').length};
+ return{frames,times:frames.map((_,f)=>f/fps),w:W,h:H,cal,fps,src:'synthetic',truth,truthPaths:paths.map((P,i)=>({type:types[i],x:P[0][0],y:P[0][1],path:P.map(q=>[q[0],q[1]])}))};
+}
+function sSemenStill(kind,seed){
+ // kind: 'vit' (eosin-nigrosin), 'morph' (Diff-Quik style, strict criteria), 'conc' (counting chamber, wet, 20x)
+ const R=rng(seed),W=1400,H=1000,c=mk(W,H),g=c.getContext('2d');
+ const cal=kind==='conc'?0.3225:0.1613,u=1/cal,truth={};
+ if(kind==='vit'){g.fillStyle='#4b4152';g.fillRect(0,0,W,H);for(let k=0;k<2500;k++){g.fillStyle=`rgba(${R()<.5?30:100},${20+R()*40|0},${40+R()*40|0},.25)`;g.beginPath();g.arc(R()*W,R()*H,2+R()*10,0,7);g.fill()}}
+ else if(kind==='morph'){g.fillStyle='#eef0f4';g.fillRect(0,0,W,H)}
+ else{g.fillStyle='#9aa0a4';g.fillRect(0,0,W,H);g.strokeStyle='rgba(60,64,68,.6)';g.lineWidth=2;const sp=200*u;for(let x=W/2%sp;x<W;x+=sp){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=H/2%sp;y<H;y+=sp){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}}
+ const n=kind==='conc'?120:60,pts=[];
+ for(let k=0;k<8000&&pts.length<n;k++){const x=60+R()*(W-120),y=60+R()*(H-120);if(pts.every(p=>Math.hypot(p[0]-x,p[1]-y)>(kind==='conc'?6:14)*u))pts.push([x,y,R()*7,R()])}
+ let live=0,dead=0,normal=0,abn=0;
+ for(const[x,y,h,r]of pts){
+  const tail=(col,w,len=45,coil=false)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let s=0;s<=len;s+=1.5){const along=-(coil?Math.min(s,12):s)*u-(coil?0:0),amp=coil&&s>12?Math.sin(s/2)*4*u:Math.sin(s/9+r*5)*1.6*u*Math.min(1,s/10),px=x+Math.cos(h)*along-Math.sin(h)*amp,py=y+Math.sin(h)*along+Math.cos(h)*amp;s?g.lineTo(px,py):g.moveTo(px,py)}g.stroke()};
+  if(kind==='vit'){const isLive=r<.62;isLive?live++:dead++;tail('rgba(235,225,235,.55)',1.4);g.save();g.translate(x,y);g.rotate(h);g.fillStyle=isLive?'#f4f1f4':'#e27aa4';g.beginPath();g.ellipse(0,0,2.4*u,1.6*u,0,0,7);g.fill();g.restore()}
+  else if(kind==='morph'){const ok=r<.3;let a=2.3,b=1.5,coil=false,bent=false,drop=false;if(!ok){const d=Math.floor((r-.3)/.7*5);if(d===0){a=3.3;b=2.2}else if(d===1){a=1.7;b=1.6}else if(d===2){bent=true}else if(d===3){coil=true}else drop=true}
+   ok?normal++:abn++;tail('rgba(120,80,150,.75)',1.6,45,coil);g.save();g.translate(x,y);g.rotate(h);if(bent){g.strokeStyle='rgba(110,70,140,.9)';g.lineWidth=3;g.beginPath();g.moveTo(-a*u,0);g.lineTo(-a*u-3*u,2.5*u);g.stroke()}
+   if(drop){g.fillStyle='rgba(200,170,220,.9)';g.beginPath();g.arc(-a*u-1.6*u,0,1.6*u,0,7);g.fill()}
+   const gr=g.createLinearGradient(-a*u,0,a*u,0);gr.addColorStop(0,'#5b3c86');gr.addColorStop(.55,'#8f6fbf');gr.addColorStop(1,'#c9b6e6');g.fillStyle=gr;g.beginPath();g.ellipse(0,0,a*u,b*u,0,0,7);g.fill();g.restore()}
+  else{tail('rgba(215,220,222,.5)',1.1,45);g.save();g.translate(x,y);g.rotate(h);g.fillStyle='rgba(30,33,36,.55)';g.beginPath();g.ellipse(0,0,2.25*u+2,1.5*u+2,0,0,7);g.fill();g.fillStyle='#eef1f2';g.beginPath();g.ellipse(0,0,2.25*u,1.5*u,0,0,7);g.fill();g.restore()}
+ }
+ noise(g,W,H,8,R);
+ if(kind==='vit')Object.assign(truth,{live,dead});else if(kind==='morph')Object.assign(truth,{normal,abnormal:abn});else truth.n=pts.length;
+ return{c,cal,truth,pts};
+}
+
+/* ---------- sperm head detection (one frame or still), sizes from the calibration ---------- */
+function grayOfCanvas(cnv,maxSide){const s=Math.min(1,(maxSide||4096)/Math.max(cnv.width,cnv.height)),w=Math.round(cnv.width*s),h=Math.round(cnv.height*s),c=s===1?cnv:(()=>{const t=mk(w,h);t.getContext('2d').drawImage(cnv,0,0,w,h);return t})();
+ const d=c.getContext('2d').getImageData(0,0,w,h).data,a=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;return{a,w,h,s}}
+function boxBlur(a,w,h,r){const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=a[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+row}}
+ const o=new Float32Array(w*h);for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);o[y*w+x]=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((y1-y0)*(x1-x0))}}return o}
+function detectHeads(G,um){
+ // contrast against a 6 um local background; heads are compact blobs of ~6-25 um^2, tails and grid lines are rejected by shape
+ const{a,w,h}=G,bg=boxBlur(a,w,h,Math.max(3,Math.round(6/um))),d=new Float32Array(w*h);for(let i=0;i<d.length;i++)d[i]=Math.abs(a[i]-bg[i]);
+ const smp=[];for(let i=0;i<d.length;i+=7)smp.push(d[i]);smp.sort((x,y)=>x-y);const med=smp[smp.length>>1],mad=smp.map(v=>Math.abs(v-med)).sort((x,y)=>x-y)[smp.length>>1]||1;
+ const T=Math.max(12,med+7*mad),m=new Uint8Array(w*h),e=new Uint8Array(w*h);for(let i=0;i<d.length;i++)m[i]=d[i]>T?1:0;
+ // erosion (4-neighbour) removes thin tails and grid lines that would otherwise merge with heads
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;e[i]=m[i]&&m[i-1]&&m[i+1]&&m[i-w]&&m[i+w]?1:0}
+ for(let i=0;i<d.length;i++)if(!e[i])d[i]=0;
+ const lab=new Int32Array(w*h),st=new Int32Array(w*h),out=[],a2=um*um;let id=0;
+ for(let i=0;i<d.length;i++){if(!e[i]||lab[i])continue;id++;let sp=0,n=0,sx=0,sy=0,sw=0,x0=w,x1=0,y0=h,y1=0;st[sp++]=i;lab[i]=id;
+  while(sp){const j=st[--sp],x=j%w,y=(j/w)|0,v=d[j];n++;sx+=x*v;sy+=y*v;sw+=v;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   if(x>0&&!lab[j-1]&&d[j-1]>T){lab[j-1]=id;st[sp++]=j-1}if(x<w-1&&!lab[j+1]&&d[j+1]>T){lab[j+1]=id;st[sp++]=j+1}if(y>0&&!lab[j-w]&&d[j-w]>T){lab[j-w]=id;st[sp++]=j-w}if(y<h-1&&!lab[j+w]&&d[j+w]>T){lab[j+w]=id;st[sp++]=j+w}}
+  const A=n*a2,bw=(x1-x0+1)*um,bh=(y1-y0+1)*um,ext=Math.max(bw,bh);
+  if(A<3.5||A>40||ext>10||n/((x1-x0+1)*(y1-y0+1))<.3)continue;
+  out.push({x:sx/sw,y:sy/sw,a:A})}
+ return out;
+}
+
+/* ---------- tracking and kinematics ---------- */
+function trackHeads(dets,times,um,vmax){
+ vmax=vmax||300;/* head speed, not path speed: the lateral beat of a vigorous cell reaches ~200 um/s */const tracks=[],act=[];let nid=1;
+ for(let f=0;f<dets.length;f++){const D=dets[f].map(p=>({...p,used:false})),dt=f?times[f]-times[f-1]:0;
+  if(f){const pairs=[];for(const tr of act){const L=tr.pts[tr.pts.length-1],gap=f-L[3],vx=(tr.vx||0)*.6,vy=(tr.vy||0)*.6,px=L[0]+vx*gap,py=L[1]+vy*gap,maxd=(vmax*dt*gap)/um+2;
+    D.forEach((p,j)=>{const dd=Math.hypot(p.x-px,p.y-py);if(dd<=maxd)pairs.push([dd,tr,j])})}
+   pairs.sort((x,y)=>x[0]-y[0]);const took=new Set();
+   for(const[dd,tr,j]of pairs){if(took.has(tr)||D[j].used)continue;took.add(tr);D[j].used=true;const L=tr.pts[tr.pts.length-1],gap=f-L[3];const nvx=(D[j].x-L[0])/gap,nvy=(D[j].y-L[1])/gap;tr.vx=tr.vx==null?nvx:.5*tr.vx+.5*nvx;tr.vy=tr.vy==null?nvy:.5*tr.vy+.5*nvy;tr.pts.push([D[j].x,D[j].y,times[f],f])}
+   for(let k=act.length-1;k>=0;k--){const tr=act[k];if(f-tr.pts[tr.pts.length-1][3]>2)act.splice(k,1)}}
+  for(const p of D)if(!p.used){const tr={id:nid++,pts:[[p.x,p.y,times[f],f]]};tracks.push(tr);act.push(tr)}}
+ return tracks;
+}
+function kinematics(tr,um){
+ const P=tr.pts.map(q=>[q[0]*um,q[1]*um,q[2]]),T=P[P.length-1][2]-P[0][2]||1e-9;let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
+ const S=P.map((_,i)=>{const a=Math.max(0,i-2),b=Math.min(P.length-1,i+2);let x=0,y=0;for(let k=a;k<=b;k++){x+=P[k][0];y+=P[k][1]}return[x/(b-a+1),y/(b-a+1)]});
+ let LA=0;for(let i=1;i<S.length;i++)LA+=Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]);
+ const VCL=L/T,VAP=LA/T,VSL=Math.hypot(P[P.length-1][0]-P[0][0],P[P.length-1][1]-P[0][1])/T;
+ let dev=0,cross=0,prev=0;for(let i=1;i<P.length-1;i++){const ax=S[i+1][0]-S[i-1][0],ay=S[i+1][1]-S[i-1][1],al=Math.hypot(ax,ay)||1,sd=((P[i][0]-S[i][0])*ay-(P[i][1]-S[i][1])*ax)/al;dev+=Math.abs(sd);const sg_=Math.sign(sd);if(prev&&sg_&&sg_!==prev)cross++;if(sg_)prev=sg_}
+ const ALH=2*dev/Math.max(1,P.length-2);
+ return{VCL:+VCL.toFixed(1),VSL:+VSL.toFixed(1),VAP:+VAP.toFixed(1),LIN:+(VCL?VSL/VCL:0).toFixed(3),STR:+(VAP?VSL/VAP:0).toFixed(3),WOB:+(VCL?VAP/VCL:0).toFixed(3),ALH:+ALH.toFixed(2),BCF:+(cross/2/T).toFixed(1),frames:P.length,dur:+T.toFixed(3)}}
+function casaThresholds(){return{prVAP:+$('#casaPrV').value||25,prSTR:(+$('#casaPrS').value||80)/100,imVAP:+$('#casaImV').value||4}}
+function classifyTrack(k,th){return k.VAP<th.imVAP?2:(k.VAP>=th.prVAP&&k.STR>=th.prSTR?0:1)}
+function analyseClip(clip){
+ const um=clip.cal,dets=clip.frames.map(fr=>{const G=grayOfCanvas(fr);return detectHeads(G,um)});
+ const raw=trackHeads(dets,clip.times,um),minF=Math.max(10,Math.round(clip.frames.length*.4)),th=casaThresholds();
+ const tracks=raw.filter(t=>t.pts.length>=minF).map((t,i)=>{const kin=kinematics(t,um);return{id:i+1,pts:t.pts.map(q=>[q[0],q[1],+q[2].toFixed(3)]),kin,k:classifyTrack(kin,th),manual:false}});
+ const perFrame=dets.map(d=>d.length),meanHeads=perFrame.reduce((a,b)=>a+b,0)/perFrame.length;
+ return{tracks,meanHeads,detsFirst:dets[0].length,th};
+}
+
+/* ---------- CASA in the spermogramme ---------- */
+const casa={busy:false};
+const casaReview=()=>{const im=I();return!!(im&&im.tracks&&!(live.on&&!live.hold))};
+function casaRecount(im){const th=casaThresholds();for(const t of im.tracks)if(!t.manual)t.k=classifyTrack(t.kin,th);for(const b of (sg.cur?sg.cur.tally:[]))if(b.src==='casa'&&b.clip===im.field){const t=im.tracks.find(x=>x.id===b.track);if(t)b.k=t.k}}
+async function casaFrom(source,file){
+ if(casa.busy)return;if(!sg.cur){toast('Start a semen analysis in the Analyze tab first');return}
+ casa.busy=true;$('#casaSt').textContent=tr('Recording and analysing…');let clip;
+ try{
+  const dur=+$('#casaDur').value||1,oi=+$('#casaObj').value,cal=OBJ[oi]&&OBJ[oi][1]>0?OBJ[oi][1]:0.3225;
+  if(source==='synthetic'){clip=semenSim(Date.now()%100000);$('#casaObj').value='3'}
+  else{let v;if(source==='live'){if(!live.on){toast('Open the live camera first');return}if(live.hold)goLive();v=live.v}
+   else{v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(file);await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('video'))});await v.play()}
+   const frames=[],times=[],sc=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),W=Math.round(v.videoWidth*sc),H=Math.round(v.videoHeight*sc),t0=performance.now();
+   await new Promise(res=>{const grab=(now,meta)=>{const c=mk(W,H);c.getContext('2d').drawImage(v,0,0,W,H);frames.push(c);times.push(meta&&meta.mediaTime!=null?meta.mediaTime:(performance.now()-t0)/1000);
+     if(times[times.length-1]-times[0]>=dur||frames.length>=150||v.ended)res();else v.requestVideoFrameCallback?v.requestVideoFrameCallback(grab):requestAnimationFrame(t=>grab(t,null))};
+    v.requestVideoFrameCallback?v.requestVideoFrameCallback(grab):requestAnimationFrame(t=>grab(t,null))});
+   if(source==='file'){v.pause();URL.revokeObjectURL(v.src)}
+   clip={frames,times:times.map(t=>t-times[0]),w:W,h:H,cal:cal/sc,fps:frames.length/Math.max(1e-6,times[times.length-1]-times[0]),src:source}}
+  if(clip.frames.length<10){toast('Too few frames captured. Use a longer clip.');return}
+  await new Promise(r=>setTimeout(r,20));
+  const res=analyseClip(clip),d=new Date(),p2=n=>String(n).padStart(2,'0');
+  const im=addImage(clip.frames[0],`${tr('CASA clip')} ${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}`,{calIdx:OBJ.findIndex(o=>Math.abs(o[1]-clip.cal)<1e-6)>=0?OBJ.findIndex(o=>Math.abs(o[1]-clip.cal)<1e-6):OBJ.length-1,cal:clip.cal,sample:clip.src==='synthetic'});
+  im.tracks=res.tracks;im.clip={src:clip.src,frames:clip.frames.length,fps:+clip.fps.toFixed(1),duration:+(clip.times[clip.times.length-1]).toFixed(3),meanHeads:+res.meanHeads.toFixed(1),th:res.th,truth:clip.truth||null};im.camLabel=clip.src==='live'?(()=>{try{return live.stream.getVideoTracks()[0].label}catch(_){return'USB camera'}})():clip.src==='file'?'video file':'synthetic';
+  sg.a='mot';ensureField(im,sg.cur);select(imgs.indexOf(im),live.on);setTool('sp');sg.cls=0;
+  spLog({act:'casa',clip:im.field,src:clip.src,frames:clip.frames.length,fps:im.clip.fps,tracks:res.tracks.length,thresholds:res.th});
+  renderSp();renderGal();
+ }catch(err){console.warn(err);toast(source==='file'?tr('Could not read this video file'):tr('CASA analysis failed'))}
+ finally{casa.busy=false;$('#casaSt').textContent=''}
+}
+function casaAdd(rep){const im=I(),s=sg.cur;if(!im||!im.tracks||!s)return;if(s.tally.some(b=>b.src==='casa'&&b.clip===im.field)){toast(tr('These tracks are already in a replicate'));return}
+ for(const t of im.tracks)s.tally.push({a:'mot',rep,k:t.k,t:Date.now(),src:'casa',clip:im.field,track:t.id});
+ const c=[0,0,0];for(const t of im.tracks)c[t.k]++;spLog({act:'casa-add',rep:rep+1,clip:im.field,counts:{PR:c[0],NP:c[1],IM:c[2]},corrected:im.tracks.filter(t=>t.manual).length});
+ sg.rep=rep;renderSp();toast(`${im.tracks.length} ${tr('tracks added to replicate')} ${rep+1}`)}
+function casaRelabel(im,p){const tol=14/view.s;let best=null,bd=tol;for(const t of im.tracks)for(const q of t.pts){const d=dist(p,q);if(d<bd){bd=d;best=t}}
+ if(!best)return;const prev=best.k;best.k=sg.cls;best.manual=true;for(const b of sg.cur.tally)if(b.src==='casa'&&b.clip===im.field&&b.track===best.id)b.k=best.k;
+ spLog({act:'casa-relabel',clip:im.field,track:best.id,cls:SPA.mot.cls[best.k].id,prev:SPA.mot.cls[prev].id,kin:best.kin});schedField(im);draw();renderSp()}
+function drawTracks(g,im){const C=SPA.mot.cls;g.save();g.lineWidth=2;g.lineJoin='round';
+ for(const t of im.tracks){const col=C[t.k].c;g.strokeStyle=col;g.beginPath();t.pts.forEach((q,i)=>{const P=toScr(q);i?g.lineTo(P[0],P[1]):g.moveTo(P[0],P[1])});g.stroke();
+  const L=toScr(t.pts[t.pts.length-1]);g.fillStyle=col;g.beginPath();g.arc(L[0],L[1],t.manual?5:3.5,0,7);g.fill();if(t.manual){g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.lineWidth=2}}
+ g.restore()}
+function renderCasa(){const box=$('#casaOut'),im=I();if(!box)return;$('#casaBox').hidden=sg.a!=='mot';
+ if(!im||!im.tracks){box.innerHTML='';return}
+ const c=[0,0,0];for(const t of im.tracks)c[t.k]++;const n=im.tracks.length,mean=k=>n?(im.tracks.reduce((s,t)=>s+t.kin[k],0)/n):0;
+ const added=sg.cur&&sg.cur.tally.some(b=>b.src==='casa'&&b.clip===im.field);const depth=+$('#casaDepth').value||20,dil=1,um=im.cal;
+ const conc=im.clip&&um?im.clip.meanHeads/(im.w*um*im.h*um*depth)*1e12*dil/1e6:null;
+ const tr_=im.clip&&im.clip.truth;
+ box.innerHTML=`<div class="stats" style="margin-top:8px">${SPA.mot.cls.map((d,k)=>`<div><span>${esc(d.n)}</span><b>${n?(c[k]/n*100).toFixed(0):0}%</b> <span style="display:inline">${c[k]}</span></div>`).join('')}<div><span>${tr('Tracks analysed')}</span><b>${n}</b></div></div>
+ <table class="spres"><tr><td>VCL</td><td>${mean('VCL').toFixed(1)} µm/s</td><td>VSL</td><td>${mean('VSL').toFixed(1)} µm/s</td></tr><tr><td>VAP</td><td>${mean('VAP').toFixed(1)} µm/s</td><td>LIN</td><td>${(mean('LIN')*100).toFixed(0)}%</td></tr><tr><td>STR</td><td>${(mean('STR')*100).toFixed(0)}%</td><td>WOB</td><td>${(mean('WOB')*100).toFixed(0)}%</td></tr><tr><td>ALH</td><td>${mean('ALH').toFixed(1)} µm</td><td>BCF</td><td>${mean('BCF').toFixed(1)} Hz</td></tr></table>
+ <p class="note">${im.clip?`${im.clip.frames} ${tr('frames')} · ${im.clip.fps} fps · ${im.clip.duration} s`:''}${conc!=null?` · ${tr('concentration estimate')} ${conc.toFixed(1)} × 10⁶/mL (${tr('chamber depth')} ${depth} µm)`:''}</p>
+ ${tr_?`<p class="note"><b>${tr('Synthetic ground truth')}:</b> PR ${(tr_.PR/tr_.n*100).toFixed(0)}% · NP ${(tr_.NP/tr_.n*100).toFixed(0)}% · IM ${(tr_.IM/tr_.n*100).toFixed(0)}% (n = ${tr_.n})</p>`:''}
+ <p class="note">${tr('Review: press 1, 2 or 3 and click a track to correct it. Corrected tracks get a white ring.')}</p>
+ <div class="row" style="margin-top:6px"><button class="btn pri" data-add="0" ${added?'disabled':''}>${tr('Add to replicate')} 1</button><button class="btn pri" data-add="1" ${added?'disabled':''}>${tr('Add to replicate')} 2</button></div>`;
+}
+
+function detectHeadsStill(im){
+ const um0=im.cal>0?im.cal:0.3225,G=grayOfCanvas(im.src,2048),um=um0/G.s,H=detectHeads(G,um);
+ const out=H.map(p=>({x:p.x/G.s,y:p.y/G.s,r:4.5/um0}));out.sort((A,B)=>Math.abs(A.y-B.y)>A.r?A.y-B.y:A.x-B.x);
+ im.cands=out.map((o,i)=>({id:i+1,...o,skip:false}));const fc=im.cands.find(c=>candState(im,c)==='open');ds.focus=fc?fc.id:null;
+ if(sg.cur&&im.field){spLog({act:'detect',fieldId:im.field,detector:'sperm-head-v1',n:im.cands.length});schedField(im)}
+ return im.cands;
+}
+function spLabelFocused(k){const c=focusedCand();if(!c||sg.a==='mot')return false;sg.cls=k;const S=toScr([c.x,c.y]);spClick(toImg(S[0],S[1]));return true}
+function addSemenSamples(){const a=sSemenStill('conc',301),b=sSemenStill('vit',302),c=sSemenStill('morph',303);
+ addImage(a.c,`${tr('Synthetic counting chamber')} (${a.truth.n} ${tr('heads')})`,{calIdx:3,cal:a.cal,sample:1});
+ addImage(b.c,`${tr('Synthetic vitality smear')} (${b.truth.live} ${tr('live')}, ${b.truth.dead} ${tr('dead')})`,{calIdx:4,cal:b.cal,sample:1});
+ addImage(c.c,`${tr('Synthetic morphology smear')} (${c.truth.normal} ${tr('normal')}, ${c.truth.abnormal} ${tr('abnormal')})`,{calIdx:4,cal:c.cal,sample:1});
+ renderGal();select(imgs.length-3);toast(tr('3 synthetic semen samples added'))}
+
+$('#casaObj').innerHTML=OBJ.map((o,i)=>o[1]>0?`<option value="${i}">${o[0]}</option>`:'').join('');$('#casaObj').value='3';
+$('#casaLive').addEventListener('click',()=>casaFrom('live'));
+$('#casaDemo').addEventListener('click',()=>casaFrom('synthetic'));
+$('#casaFileB').addEventListener('click',()=>$('#casaFile').click());
+$('#casaFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)casaFrom('file',f)});
+$('#casaOut').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)casaAdd(+b.dataset.add)});
+for(const id of ['#casaPrV','#casaPrS','#casaImV'])$(id).addEventListener('input',()=>{const im=I();if(im&&im.tracks){casaRecount(im);if(im.field)schedField(im);draw();renderSp()}});
+$('#casaDepth').addEventListener('input',()=>renderCasa());
+$('#spDet').addEventListener('click',()=>{const im=I();if(!im)return;if(sg.cur)ensureField(im,sg.cur);detectHeadsStill(im);draw();renderSp();toast(`${im.cands.length} ${tr('spermatozoa found')}`)});
+$('#spSamples').addEventListener('click',addSemenSamples);
+if(/[?&]debug\b/.test(location.search))window.__ls={semenSim,analyseClip,detectHeads,grayOfCanvas,trackHeads,kinematics,classifyTrack,casaThresholds};
 
 /* ---------- language (EN / FR) ---------- */
 const FR={
@@ -1527,7 +1736,7 @@ const FR={
 'Total cells':'Cellules totales','Density':'Densité','Viability':'Viabilité','Live cells / mL':'Cellules vivantes / mL','Total cells / mL':'Cellules totales / mL','Covered area':'Aire couverte','Field area':'Aire du champ','Cells counted':'Cellules comptées','Transfection efficiency':'Efficacité de transfection',
 'live':'vivantes','dead':'mortes','transfected':'transfectées','not transfected':'non transfectées',
 'Histogram':'Histogramme','RGB':'RVB','grey':'gris','Min / Max':'Min / Max','Best fit':'Ajustement optimal','Black':'Noir','White':'Blanc','Gamma':'Gamma','Adjust':'Réglages','Brightness':'Luminosité','Contrast':'Contraste','Saturation':'Saturation','Sharpness':'Netteté','Invert':'Inverser','Over-exposure indicator':'Indicateur de surexposition','Reset image':'Réinitialiser l\u2019image','Image comparison':'Comparaison d\u2019images','Compare with':'Comparer avec','None':'Aucune','Split':'Séparation','Image info':'Infos image','Size':'Taille','File':'Fichier','Field of view':'Champ de vue','Added':'Ajoutée','Generated sample':'Échantillon généré','Created here':'Créée ici',
-'Close':'Fermer','Spermogramme':'Spermogramme','New semen analysis':'Nouveau spermogramme','Abstinence (days)':'Abstinence (jours)','Volume (mL)':'Volume (mL)','pH':'pH','No patient names: use the lab’s own case code. Volume and pH can be filled in later.':'Pas de nom de patient : utilisez le code dossier du laboratoire. Volume et pH peuvent être saisis plus tard.','Start analysis':'Commencer l’analyse','Concentration':'Concentration','Motility':'Mobilité','Vitality':'Vitalité','Morphology':'Morphologie','Dilution factor':'Facteur de dilution','Square size':'Taille des carrés','Squares counted, replicate 1':'Carrés comptés, réplicat 1','Squares counted, replicate 2':'Carrés comptés, réplicat 2','Replicate 1':'Réplicat 1','Replicate 2':'Réplicat 2','Results':'Résultats','Parameter':'Paramètre','Result':'Résultat','WHO 2021 limit':'Limite OMS 2021','Counted':'Compté','WHO 2021 lower reference limit':'Limite inférieure de référence OMS 2021','Lower reference limits: 5th centile of fertile men, WHO laboratory manual, 6th edition (2021). A value below a limit is not a diagnosis.':'Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic.','Cancel this analysis':'Annuler cette analyse','Resume analysis':'Reprendre l’analyse','Semen analysis':'Spermogramme','Spermatozoon':'Spermatozoïde','Progressive (PR)':'Progressifs (PR)','Non-progressive (NP)':'Non progressifs (NP)','Immotile (IM)':'Immobiles (IM)','Live (unstained)':'Vivants (non colorés)','Dead (stained)':'Morts (colorés)','Normal':'Normaux','Head defect':'Anomalie de la tête','Midpiece defect':'Anomalie de la pièce intermédiaire','Tail defect':'Anomalie du flagelle','Excess residual cytoplasm':'Excès de cytoplasme résiduel','Volume':'Volume','Sperm concentration':'Concentration','Total sperm number':'Numération totale','Progressive motility (PR)':'Mobilité progressive (PR)','Total motility (PR + NP)':'Mobilité totale (PR + NP)','Vitality (live)':'Vitalité (vivants)','Normal forms':'Formes typiques','Count two replicates; agreement is checked automatically.':'Comptez deux réplicats ; leur concordance est vérifiée automatiquement.','Motility is counted with the keys on the live view':'La mobilité se compte avec les touches sur l’image en direct','Start a semen analysis in the Analyze tab first':'Commencez d’abord un spermogramme dans l’onglet Analyser','Nothing counted yet':'Rien n’a encore été compté','Analysis cancelled. Its labelled fields stay in the training log.':'Analyse annulée. Ses champs étiquetés restent dans le journal.','Open images and click the cells':'Ouvrez des images et cliquez les cellules','Open the live camera to snap fields, or open images and click the cells':'Ouvrez la caméra pour capturer des champs, ou ouvrez des images et cliquez les cellules','Press the number of a class, then click each spermatozoon. Click a mark again to relabel it, or with the same class to remove it':'Appuyez sur le numéro d’une classe, puis cliquez chaque spermatozoïde. Recliquez une marque pour la reclasser, ou avec la même classe pour la retirer','Semen analysis following the WHO laboratory manual (6th edition, 2021): concentration in a counting chamber, motility on the live view, vitality (eosin-nigrosin) and morphology (strict criteria), each counted in two replicates.':'Spermogramme selon le manuel de laboratoire de l’OMS (6e édition, 2021) : concentration en cellule de comptage, mobilité sur l’image en direct, vitalité (éosine-nigrosine) et morphologie (critères stricts), chacune comptée en deux réplicats.','Dilute the sample (fixative diluent), load the counting chamber, snap a field and click each spermatozoon head inside the counted squares; count at least 200 per replicate in two replicates.':'Diluez l’échantillon (diluant fixateur), chargez la cellule de comptage, capturez un champ et cliquez chaque tête de spermatozoïde dans les carrés comptés ; au moins 200 par réplicat, deux réplicats.','On the live view, press 1, 2 or 3 for each spermatozoon you assess in the field (1 progressive, 2 non-progressive, 3 immotile). Assess about 200 per replicate in two replicates, on different fields.':'Sur l’image en direct, appuyez sur 1, 2 ou 3 pour chaque spermatozoïde évalué (1 progressif, 2 non progressif, 3 immobile). Environ 200 par réplicat, deux réplicats, sur des champs différents.','Eosin-nigrosin smear: unstained (white) heads are live, pink or red heads are dead. Press 1 or 2, then click each spermatozoon; 200 per replicate.':'Frottis éosine-nigrosine : têtes non colorées (blanches) = vivants, têtes roses ou rouges = morts. Appuyez sur 1 ou 2, puis cliquez chaque spermatozoïde ; 200 par réplicat.','Stained smear, strict criteria. Press the number of the predominant finding (1 normal, 2 head, 3 midpiece, 4 tail, 5 excess residual cytoplasm), then click each spermatozoon; 200 per replicate.':'Frottis coloré, critères stricts. Appuyez sur le numéro de l’anomalie prédominante (1 normal, 2 tête, 3 pièce intermédiaire, 4 flagelle, 5 excès de cytoplasme résiduel), puis cliquez chaque spermatozoïde ; 200 par réplicat.','↓ below the lower reference limit. Lower reference limits: 5th centile of fertile men, WHO laboratory manual for the examination and processing of human semen, 6th edition (2021). A value below a limit is not a diagnosis of infertility. Morphology: predominant finding per spermatozoon, strict criteria.':'↓ sous la limite inférieure de référence. Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS pour l’examen et le traitement du sperme humain, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic d’infertilité. Morphologie : anomalie prédominante par spermatozoïde, critères stricts.','Counting assistance. The spermatozoa were assessed and the result validated by the operator named above. This is not a diagnosis.':'Aide au comptage. Les spermatozoïdes ont été évalués et le résultat validé par l’opérateur ci-dessus. Ceci n’est pas un diagnostic.','Abstinence':'Abstinence','Classifier':'Classifieur','Show the model’s suggestion on each detected cell':'Afficher la suggestion du modèle sur chaque cellule détectée','Install model…':'Installer un modèle…','Replace model…':'Remplacer le modèle…','Remove model':'Retirer le modèle','No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.':'Aucun classifieur installé. Le comptage est entièrement manuel. Installez un wbc.onnx entraîné avec son wbc.json.','STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'MODÈLE FACTICE : poids sans signification, uniquement pour tester l’application. Ne jamais l’utiliser pour compter.','Select both files together: wbc.onnx and wbc.json':'Sélectionnez les deux fichiers ensemble : wbc.onnx et wbc.json','Model removed. Counting is fully manual.':'Modèle retiré. Le comptage est entièrement manuel.','wbc.onnx does not match the sha256 written in wbc.json':'wbc.onnx ne correspond pas au sha256 indiqué dans wbc.json','0 Can’t tell · to confirm':'0 Indéterminée · à valider','Find white cells automatically':'Trouver les leucocytes automatiquement','Find white cells on this field':'Trouver les leucocytes sur ce champ','Sample blood smear':'Échantillon frottis sanguin','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
+'Close':'Fermer','Find spermatozoa automatically':'Trouver les spermatozoïdes automatiquement','Find spermatozoa on this field':'Trouver les spermatozoïdes sur ce champ','Add synthetic samples':'Ajouter des échantillons synthétiques','Automatic motility (CASA)':'Mobilité automatique (CASA)','Objective of the clip':'Objectif du clip','Clip length':'Durée du clip','Progressive if VAP ≥ (µm/s)':'Progressif si VAP ≥ (µm/s)','and STR ≥ (%)':'et STR ≥ (%)','Immotile if VAP < (µm/s)':'Immobile si VAP < (µm/s)','Chamber depth (µm)':'Profondeur de la chambre (µm)','These thresholds are adjustable defaults, not WHO values: the WHO manual does not fix CASA cut-offs. Check them against manual counts in your lab before relying on them.':'Ces seuils sont des valeurs par défaut réglables, pas des valeurs OMS : le manuel de l’OMS ne fixe pas de seuils CASA. Vérifiez-les par rapport aux comptages manuels de votre laboratoire avant de vous y fier.','Analyse live camera':'Analyser la caméra en direct','Analyse a video file…':'Analyser un fichier vidéo…','Synthetic clip':'Clip synthétique','Recording and analysing…':'Enregistrement et analyse…','CASA clip':'Clip CASA','Open the live camera first':'Ouvrez d’abord la caméra en direct','Too few frames captured. Use a longer clip.':'Trop peu d’images capturées. Utilisez un clip plus long.','Could not read this video file':'Impossible de lire ce fichier vidéo','CASA analysis failed':'L’analyse CASA a échoué','These tracks are already in a replicate':'Ces trajectoires sont déjà dans un réplicat','tracks added to replicate':'trajectoires ajoutées au réplicat','Tracks analysed':'Trajectoires analysées','frames':'images','concentration estimate':'estimation de concentration','chamber depth':'profondeur de chambre','Synthetic ground truth':'Vérité terrain synthétique','Review: press 1, 2 or 3 and click a track to correct it. Corrected tracks get a white ring.':'Vérification : appuyez sur 1, 2 ou 3 et cliquez une trajectoire pour la corriger. Les trajectoires corrigées ont un anneau blanc.','Add to replicate':'Ajouter au réplicat','spermatozoa found':'spermatozoïdes trouvés','Synthetic counting chamber':'Cellule de comptage synthétique','heads':'têtes','Synthetic vitality smear':'Frottis de vitalité synthétique','live':'vivants','dead':'morts','Synthetic morphology smear':'Frottis de morphologie synthétique','normal':'normaux','abnormal':'anormaux','3 synthetic semen samples added':'3 échantillons de sperme synthétiques ajoutés','Spermogramme':'Spermogramme','New semen analysis':'Nouveau spermogramme','Abstinence (days)':'Abstinence (jours)','Volume (mL)':'Volume (mL)','pH':'pH','No patient names: use the lab’s own case code. Volume and pH can be filled in later.':'Pas de nom de patient : utilisez le code dossier du laboratoire. Volume et pH peuvent être saisis plus tard.','Start analysis':'Commencer l’analyse','Concentration':'Concentration','Motility':'Mobilité','Vitality':'Vitalité','Morphology':'Morphologie','Dilution factor':'Facteur de dilution','Square size':'Taille des carrés','Squares counted, replicate 1':'Carrés comptés, réplicat 1','Squares counted, replicate 2':'Carrés comptés, réplicat 2','Replicate 1':'Réplicat 1','Replicate 2':'Réplicat 2','Results':'Résultats','Parameter':'Paramètre','Result':'Résultat','WHO 2021 limit':'Limite OMS 2021','Counted':'Compté','WHO 2021 lower reference limit':'Limite inférieure de référence OMS 2021','Lower reference limits: 5th centile of fertile men, WHO laboratory manual, 6th edition (2021). A value below a limit is not a diagnosis.':'Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic.','Cancel this analysis':'Annuler cette analyse','Resume analysis':'Reprendre l’analyse','Semen analysis':'Spermogramme','Spermatozoon':'Spermatozoïde','Progressive (PR)':'Progressifs (PR)','Non-progressive (NP)':'Non progressifs (NP)','Immotile (IM)':'Immobiles (IM)','Live (unstained)':'Vivants (non colorés)','Dead (stained)':'Morts (colorés)','Normal':'Normaux','Head defect':'Anomalie de la tête','Midpiece defect':'Anomalie de la pièce intermédiaire','Tail defect':'Anomalie du flagelle','Excess residual cytoplasm':'Excès de cytoplasme résiduel','Volume':'Volume','Sperm concentration':'Concentration','Total sperm number':'Numération totale','Progressive motility (PR)':'Mobilité progressive (PR)','Total motility (PR + NP)':'Mobilité totale (PR + NP)','Vitality (live)':'Vitalité (vivants)','Normal forms':'Formes typiques','Count two replicates; agreement is checked automatically.':'Comptez deux réplicats ; leur concordance est vérifiée automatiquement.','Motility is counted with the keys on the live view':'La mobilité se compte avec les touches sur l’image en direct','Start a semen analysis in the Analyze tab first':'Commencez d’abord un spermogramme dans l’onglet Analyser','Nothing counted yet':'Rien n’a encore été compté','Analysis cancelled. Its labelled fields stay in the training log.':'Analyse annulée. Ses champs étiquetés restent dans le journal.','Open images and click the cells':'Ouvrez des images et cliquez les cellules','Open the live camera to snap fields, or open images and click the cells':'Ouvrez la caméra pour capturer des champs, ou ouvrez des images et cliquez les cellules','Press the number of a class, then click each spermatozoon. Click a mark again to relabel it, or with the same class to remove it':'Appuyez sur le numéro d’une classe, puis cliquez chaque spermatozoïde. Recliquez une marque pour la reclasser, ou avec la même classe pour la retirer','Semen analysis following the WHO laboratory manual (6th edition, 2021): concentration in a counting chamber, motility on the live view, vitality (eosin-nigrosin) and morphology (strict criteria), each counted in two replicates.':'Spermogramme selon le manuel de laboratoire de l’OMS (6e édition, 2021) : concentration en cellule de comptage, mobilité sur l’image en direct, vitalité (éosine-nigrosine) et morphologie (critères stricts), chacune comptée en deux réplicats.','Dilute the sample (fixative diluent), load the counting chamber, snap a field and click each spermatozoon head inside the counted squares; count at least 200 per replicate in two replicates.':'Diluez l’échantillon (diluant fixateur), chargez la cellule de comptage, capturez un champ et cliquez chaque tête de spermatozoïde dans les carrés comptés ; au moins 200 par réplicat, deux réplicats.','On the live view, press 1, 2 or 3 for each spermatozoon you assess in the field (1 progressive, 2 non-progressive, 3 immotile). Assess about 200 per replicate in two replicates, on different fields.':'Sur l’image en direct, appuyez sur 1, 2 ou 3 pour chaque spermatozoïde évalué (1 progressif, 2 non progressif, 3 immobile). Environ 200 par réplicat, deux réplicats, sur des champs différents.','Eosin-nigrosin smear: unstained (white) heads are live, pink or red heads are dead. Press 1 or 2, then click each spermatozoon; 200 per replicate.':'Frottis éosine-nigrosine : têtes non colorées (blanches) = vivants, têtes roses ou rouges = morts. Appuyez sur 1 ou 2, puis cliquez chaque spermatozoïde ; 200 par réplicat.','Stained smear, strict criteria. Press the number of the predominant finding (1 normal, 2 head, 3 midpiece, 4 tail, 5 excess residual cytoplasm), then click each spermatozoon; 200 per replicate.':'Frottis coloré, critères stricts. Appuyez sur le numéro de l’anomalie prédominante (1 normal, 2 tête, 3 pièce intermédiaire, 4 flagelle, 5 excès de cytoplasme résiduel), puis cliquez chaque spermatozoïde ; 200 par réplicat.','↓ below the lower reference limit. Lower reference limits: 5th centile of fertile men, WHO laboratory manual for the examination and processing of human semen, 6th edition (2021). A value below a limit is not a diagnosis of infertility. Morphology: predominant finding per spermatozoon, strict criteria.':'↓ sous la limite inférieure de référence. Limites inférieures de référence : 5e centile d’hommes fertiles, manuel de laboratoire de l’OMS pour l’examen et le traitement du sperme humain, 6e édition (2021). Une valeur sous une limite n’est pas un diagnostic d’infertilité. Morphologie : anomalie prédominante par spermatozoïde, critères stricts.','Counting assistance. The spermatozoa were assessed and the result validated by the operator named above. This is not a diagnosis.':'Aide au comptage. Les spermatozoïdes ont été évalués et le résultat validé par l’opérateur ci-dessus. Ceci n’est pas un diagnostic.','Abstinence':'Abstinence','Classifier':'Classifieur','Show the model’s suggestion on each detected cell':'Afficher la suggestion du modèle sur chaque cellule détectée','Install model…':'Installer un modèle…','Replace model…':'Remplacer le modèle…','Remove model':'Retirer le modèle','No classifier installed. Counting is fully manual. Install a trained wbc.onnx together with its wbc.json.':'Aucun classifieur installé. Le comptage est entièrement manuel. Installez un wbc.onnx entraîné avec son wbc.json.','STUB MODEL: meaningless weights, for testing the app only. Never use it for counting.':'MODÈLE FACTICE : poids sans signification, uniquement pour tester l’application. Ne jamais l’utiliser pour compter.','Select both files together: wbc.onnx and wbc.json':'Sélectionnez les deux fichiers ensemble : wbc.onnx et wbc.json','Model removed. Counting is fully manual.':'Modèle retiré. Le comptage est entièrement manuel.','wbc.onnx does not match the sha256 written in wbc.json':'wbc.onnx ne correspond pas au sha256 indiqué dans wbc.json','0 Can’t tell · to confirm':'0 Indéterminée · à valider','Find white cells automatically':'Trouver les leucocytes automatiquement','Find white cells on this field':'Trouver les leucocytes sur ce champ','Sample blood smear':'Échantillon frottis sanguin','WBC differential':'Formule leucocytaire','White cell differential':'Formule leucocytaire','New differential':'Nouvelle formule','Case code':'Code dossier','Operator (validates the result)':'Opérateur (valide le résultat)','Stain':'Coloration','Other':'Autre','WBC count, ×10³/µL (optional)':'Leucocytes, ×10³/µL (facultatif)','Cells to count':'Cellules à compter','No patient names: use the lab’s own case code.':'Pas de nom de patient : utilisez le code dossier du laboratoire.','Start counting':'Commencer le comptage','Click to place':'Cliquer pour placer','Keys only':'Touches seules','Next field (Space)':'Champ suivant (Espace)','Snap field (Space)':'Capturer le champ (Espace)','Finish and report':'Terminer et éditer','Cancel this count':'Annuler ce comptage','Resume count':'Reprendre le comptage','Discard':'Abandonner','Open last report':'Ouvrir le dernier rapport','Back to live (Space)':'Retour au direct (Espace)','Click again to confirm':'Cliquez encore pour confirmer',
 'Neutrophil':'Neutrophile','Lymphocyte':'Lymphocyte','Monocyte':'Monocyte','Eosinophil':'Éosinophile','Basophil':'Basophile','Can’t tell':'Indéterminée',
 'Training log':'Journal d’apprentissage','Stays on this PC. Every field keeps its full-resolution image and each labelled cell, ready to train and check the classifier later.':'Reste sur ce PC. Chaque champ garde son image pleine résolution et chaque cellule étiquetée, pour entraîner et vérifier le classifieur plus tard.','Lab name':'Nom du laboratoire','Consent reference':'Référence du consentement','Signed agreement no.':'N° de convention signée','The lab has given written consent to export these images (Law 18-07)':'Le laboratoire a donné son consentement écrit à l’export de ces images (loi 18-07)','Export dataset (.zip)':'Exporter le jeu de données (.zip)','Delete log':'Supprimer le journal',
 'Manual white cell differential. Snap a field (Space or foot pedal), press 1–5 to pick the cell type (0 = can’t tell), click each white cell, then Space for the next field.':'Formule leucocytaire manuelle. Capturez un champ (Espace ou pédale), appuyez sur 1–5 pour le type (0 = indéterminée), cliquez chaque leucocyte, puis Espace pour le champ suivant.',
